@@ -1,12 +1,10 @@
-# DarkPortal 0.3.0 · Prototype
+# DarkPortal v0.3.0 · Prototype
 
-Weather and quick links.
+Weather and quick links. Last `0.x` before the product cut.
 
-## Highlights
-
+### Added
 - Open-Meteo weather (city search, °C / °F)
 - Quick links (http/https) with favicon helper
 
-## Notes
-
-Last `0.x` prototype before the **1.0.0** product cut. Prefer the latest **1.x** release for daily use.
+### Notes
+Historical prototype. Use the latest **1.x** for daily installs.

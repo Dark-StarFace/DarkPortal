@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.0-0D9488?style=for-the-badge" alt="Download v1.3.0" /></a>
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.1-0D9488?style=for-the-badge" alt="Download v1.3.1" /></a>
   <img src="https://img.shields.io/badge/platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
 </p>

@@ -37,7 +37,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - Layout: drag bebas + **Lock positions** (default locked) + snap Canva-like
 - Voice/product name: **DarkPortal** (dark + galaxy portal)
 - Updates: **in-app Check for updates** via GitHub (bukan Chrome Web Store). Bump `manifest.json` + `VERSION` bersama; tag release biar API `/releases/latest` jalan.
-- Versioning (sama keluarga Darklyra): **Major** `X.0.0` = UX/brand besar; **Minor** `X.Y.0` = fitur baru; **Patch** `X.Y.Z` = fix. `0.x` = prototype history. Catatan: `docs/CHANGELOG.md` + `docs/release_notes_v*.md`.
+- Versioning (sama keluarga Darklyra): **Major** `X.0.0` = UX/brand besar; **Minor** `X.Y.0` = fitur baru; **Patch** `X.Y.Z` = hotfix. `0.x` = prototype (pre-release). Tiap release notes wajib **Added/Changed/Fixed**. Sumber: `docs/CHANGELOG.md` + `docs/release_notes_v*.md`.
 
 ## Settings penting (`defaultSettings` di storage.js)
 tabTitle, searchEngine, focusBehavior, clockFont, textStyle, scales, greeting*, quietHours, positions, wallpaper{brightness,contrast,saturate,blur,overlay}, cycleMode/Order, show* toggles, links[]

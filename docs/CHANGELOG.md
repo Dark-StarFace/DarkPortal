@@ -4,67 +4,115 @@ All notable changes to DarkPortal are documented here.
 
 ## Versioning policy
 
-Same idea as Darklyra / DarkAstra / Darkbinary:
+Same ladder as Darklyra / DarkAstra / Darkbinary:
 
 | Kind | Example | When |
 |------|---------|------|
 | **Major** | `1.0.0` | Big UX / branding / breaking flow |
 | **Minor** | `1.3.0` | New features, same overall flow |
-| **Patch** | `1.2.1` | Fixes, copy, small polish |
+| **Patch** | `1.2.1` | Hotfixes, copy, small polish |
 
-Prototype builds use `0.x`. Product line starts at **1.0.0**.
+Prototype builds use `0.x` (marked pre-release). Product line starts at **1.0.0**.
 
-Update path for users: Settings → **Check for updates** → download ZIP / `git pull` → Reload extension. Local settings & wallpapers stay in the browser.
+Each GitHub Release lists **Added** / **Changed** / **Fixed** so you can see updates vs hotfixes at a glance.
+
+Update path: Settings → **Check for updates** → download ZIP / `git pull` → Reload extension. Settings & wallpapers stay in the browser.
+
+---
+
+## [1.3.1] — 2026-12-04 · Patch
+
+### Added
+- In-app **Check for updates** (GitHub Releases API + `VERSION` fallback on `main`)
+- Silent update check at most once per day (toast only when newer)
+- **Open download** button when an update is available
+
+### Fixed
+- Host permissions for `api.github.com` and `raw.githubusercontent.com`
 
 ---
 
 ## [1.3.0] — 2026-12-04 · Minor
 
-- In-app **Check for updates** (GitHub Releases + `VERSION` fallback)
-- Silent update check at most once per day
-- Settings **How to** guide; removed bottom on-page hint
-- Focus minimal bar: clock / date / weather only (no search, no glass chrome)
-- Public GitHub under Dark-StarFace (MIT, family README)
+### Added
+- Settings accordion **How to** (full quick guide)
+- Public GitHub under Dark-StarFace (MIT, family README / NOTICE / LICENSE)
+
+### Changed
+- Removed bottom on-page hint text (guide lives in Settings → How to)
+
+---
+
+## [1.2.1] — 2026-12-04 · Patch
+
+### Changed
+- Focus **minimal bar**: clock / date / weather only (search removed)
+- Minimal bar chrome removed (no glass panel / border) — text only, centered bottom
+
+### Fixed
+- F11 browser fullscreen detection (Fullscreen API alone was not enough)
+- Search & quick links stay horizontally centered when scale ≠ 100% (`translate` + `scale`)
+
+---
 
 ## [1.2.0] — 2026-12-04 · Minor
 
-- Focus modes: hide all UI, or minimal bar in F11 fullscreen
-- Quiet hours brightness dim (video keeps playing)
-- Greeting widget + appearance scales / text style
-- F11 detection for browser fullscreen (not only Fullscreen API)
-- Search/links keep centered `translate` when scaled
+### Added
+- Focus mode (double-click empty area): hide all UI
+- Focus behavior option: **minimal bar in F11 fullscreen**
+- Quiet hours: dim wallpaper brightness on a schedule (video keeps playing)
+- Greeting widget + appearance scales / text style controls
+
+---
 
 ## [1.1.0] — 2026-12-03 · Minor
 
-- Drag widgets freely with **Lock positions** (default locked)
+### Added
+- Drag widgets freely
+- **Lock positions** (default locked)
 - Canva-like snap guides (25 / 50 / 75 + align other widgets)
 - Reset positions
 
+---
+
 ## [1.0.0] — 2026-12-02 · Major
 
-- **DarkPortal** product branding (replacing earlier ClearTab experiments)
-- Settings accordion (General, Wallpaper, Layout, Weather, Links, …)
+### Added
+- **DarkPortal** product branding
+- Settings accordion (General, Wallpaper, Layout, Weather, Links, Appearance, …)
 - IndexedDB media library: upload video **or** image, thumbs, preview, lock/cycle
-- Wallpaper look: brightness, contrast, saturate, blur, overlay (default 0)
+- Wallpaper look: brightness, contrast, saturate, blur, overlay (default **0**)
 - Export / import **settings JSON only** (media stays local)
-- Cycle modes: lock / every new tab / every hour
+- Cycle modes: lock current / every new tab / every hour
+
+---
 
 ## [0.3.0] — 2026-12-01 · Prototype
 
-- Weather via Open-Meteo (city search, C/F)
+### Added
+- Weather via Open-Meteo (city search, °C / °F)
 - Quick links (http/https) + Google favicon helper
+
+---
 
 ## [0.2.0] — 2026-11-30 · Prototype
 
+### Added
 - Clock + date widgets
-- Search box with engine picker (Google / DDG / Bing / YouTube)
+- Search box with engine picker (Google / DuckDuckGo / Bing / YouTube)
+
+---
 
 ## [0.1.0] — 2026-11-29 · Prototype
 
+### Added
 - Local video wallpaper engine
-- Pause when leaving the tab, resume when returning
+- Pause when leaving the tab; resume when returning
+
+---
 
 ## [0.0.1] — 2026-11-28 · Prototype
 
+### Added
 - First Chrome MV3 New Tab shell (`chrome_url_overrides`)
 - Empty portal canvas to build on

@@ -1,12 +1,10 @@
-# DarkPortal 0.1.0 · Prototype
+# DarkPortal v0.1.0 · Prototype
 
-Local video wallpaper arrives.
+Local video wallpaper.
 
-## Highlights
-
-- Play muted looping video as New Tab background
+### Added
+- Muted looping video as New Tab background
 - Pause when the tab is hidden; resume on return
 
-## Notes
-
-Historical prototype. Prefer the latest **1.x** release for daily use.
+### Notes
+Historical prototype. Use the latest **1.x** for daily installs.
