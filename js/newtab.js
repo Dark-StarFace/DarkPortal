@@ -18,6 +18,11 @@ import {
 import { createVideoEngine } from "./video.js";
 import { geocodeCity, fetchWeather } from "./weather.js";
 import { createLayoutController } from "./layout.js";
+import {
+  checkForUpdates,
+  localVersion,
+  shouldSilentCheck,
+} from "./updater.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,6 +48,9 @@ const els = {
   focusBehavior: $("focusBehavior"),
   exportBtn: $("exportBtn"),
   importInput: $("importInput"),
+  checkUpdateBtn: $("checkUpdateBtn"),
+  openUpdateBtn: $("openUpdateBtn"),
+  updateStatus: $("updateStatus"),
   videoUpload: $("videoUpload"),
   videoList: $("videoList"),
   cycleMode: $("cycleMode"),
@@ -159,6 +167,54 @@ function showToast(text) {
   toastTimer = setTimeout(() => {
     els.toast.hidden = true;
   }, 1400);
+}
+
+let pendingUpdateUrl = "";
+
+function setUpdateStatus(text) {
+  if (els.updateStatus) els.updateStatus.textContent = text;
+}
+
+function showUpdateDownload(url) {
+  pendingUpdateUrl = url || "";
+  if (!els.openUpdateBtn) return;
+  els.openUpdateBtn.hidden = !pendingUpdateUrl;
+}
+
+async function runUpdateCheck({ silent = false } = {}) {
+  if (!silent) {
+    setUpdateStatus("Checking GitHub…");
+    showToast("Checking for updates…");
+  }
+  try {
+    const result = await checkForUpdates();
+    settings = await saveSettings({ lastUpdateCheckAt: Date.now() });
+    const label =
+      `Current v${result.local} · Latest v${result.remote}` +
+      (result.source === "branch" ? " (main)" : "");
+    setUpdateStatus(label);
+
+    if (result.newer) {
+      showUpdateDownload(result.zipUrl || result.htmlUrl);
+      showToast(`Update available: v${result.remote}`);
+      return result;
+    }
+
+    showUpdateDownload("");
+    if (!silent) showToast(`Up to date (v${result.local})`);
+    return result;
+  } catch (error) {
+    const msg = error?.message || "Update check failed";
+    setUpdateStatus(`Current v${localVersion()} · ${msg}`);
+    showUpdateDownload("");
+    if (!silent) showToast(msg);
+    return null;
+  }
+}
+
+async function maybeSilentUpdateCheck() {
+  if (!shouldSilentCheck(settings?.lastUpdateCheckAt)) return;
+  await runUpdateCheck({ silent: true });
 }
 
 function isInteractiveTarget(target) {
@@ -841,6 +897,14 @@ function bindEvents() {
     showToast("Settings exported");
   });
 
+  els.checkUpdateBtn.addEventListener("click", () => {
+    runUpdateCheck({ silent: false });
+  });
+  els.openUpdateBtn.addEventListener("click", () => {
+    if (!pendingUpdateUrl) return;
+    window.open(pendingUpdateUrl, "_blank", "noopener,noreferrer");
+  });
+
   els.importInput.addEventListener("change", async () => {
     const file = els.importInput.files?.[0];
     els.importInput.value = "";
@@ -1097,12 +1161,14 @@ async function init() {
   renderLinks();
   bindEvents();
   syncSettingsForm();
+  setUpdateStatus(`Current v${localVersion()}`);
 
   await engine.boot();
   settings = await getSettings();
   await refreshWeather();
   await renderVideoList();
   renderLinkList();
+  maybeSilentUpdateCheck().catch(() => {});
 }
 
 init().catch((error) => {

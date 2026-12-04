@@ -9,12 +9,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v1.2.0-0D9488?style=for-the-badge" alt="v1.2.0" />
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.0-0D9488?style=for-the-badge" alt="Download v1.3.0" /></a>
   <img src="https://img.shields.io/badge/platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
 </p>
 
 <p align="center">
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><strong>Download ZIP →</strong></a>
+  ·
   Sibling of
   <a href="https://github.com/Dark-StarFace/darklyra">Darklyra</a>
   ·
@@ -56,8 +58,18 @@ Open **Settings** (gear, bottom-right) → **How to** for the in-app guide. Shor
 | Focus | Double-click empty area to hide UI · **F11** for fullscreen · optional minimal clock/date/weather bar |
 | Quiet hours | Dim brightness on a schedule · video keeps playing |
 | Backup | Export / import **settings JSON only** (media stays local) |
+| Updates | Settings → General → **Check for updates** (GitHub, free) |
 
 **Escape** closes settings / preview, or exits focus mode.
+
+### Updating an existing install
+
+1. Settings → **Check for updates** (or watch [Releases](https://github.com/Dark-StarFace/DarkPortal/releases))
+2. Download the new ZIP **or** `git pull` in your clone
+3. Replace / refresh the extension folder
+4. `chrome://extensions` → DarkPortal → **Reload**
+
+Settings and wallpapers stay in the browser (not wiped by Reload).
 
 ---
 

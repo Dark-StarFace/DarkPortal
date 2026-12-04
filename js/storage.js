@@ -42,6 +42,7 @@ export const defaultSettings = {
   lastVideoId: null,
   lastVideoTime: 0,
   lastHourKey: "",
+  lastUpdateCheckAt: 0,
   sequentialIndex: 0,
   showClock: true,
   showDate: true,

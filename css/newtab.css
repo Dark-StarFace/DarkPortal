@@ -731,6 +731,16 @@ select {
 
 .mini-btn.danger { color: var(--danger); }
 
+.btn.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+
+.btn.ghost:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
 .video-list, .link-list {
   list-style: none;
   margin: 0;

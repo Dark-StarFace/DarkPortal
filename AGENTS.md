@@ -17,8 +17,10 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - `js/video.js` — engine video+image, pause/resume antar tab
 - `js/layout.js` — drag widgets + snap guides (25/50/75 + align widget lain) + lock
 - `js/weather.js` — Open-Meteo
+- `js/updater.js` — Check for updates (GitHub Releases + VERSION fallback)
 - `js/newtab.js` — UI/orchestration
 - `README.md` — install + how-to user-facing (GitHub-ready)
+- `VERSION` — keep in sync with `manifest.json` version
 
 ## Keputusan produk (jangan mundur tanpa diminta)
 - Universal: **upload media**, jangan hardcode path video user
@@ -34,6 +36,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - Quiet hours: **dim brightness %**, video tetap play
 - Layout: drag bebas + **Lock positions** (default locked) + snap Canva-like
 - Voice/product name: **DarkPortal** (dark + galaxy portal)
+- Updates: **in-app Check for updates** via GitHub (bukan Chrome Web Store). Bump `manifest.json` + `VERSION` bersama; tag release biar API `/releases/latest` jalan.
 
 ## Settings penting (`defaultSettings` di storage.js)
 tabTitle, searchEngine, focusBehavior, clockFont, textStyle, scales, greeting*, quietHours, positions, wallpaper{brightness,contrast,saturate,blur,overlay}, cycleMode/Order, show* toggles, links[]

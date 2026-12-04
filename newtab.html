@@ -112,6 +112,7 @@
               <li><strong>Focus</strong> — double-click empty space to hide UI. Press F11 for browser fullscreen. With “Minimal bar in fullscreen”, clock / date / weather stay centered at the bottom in F11.</li>
               <li><strong>Quiet hours</strong> — dim wallpaper brightness in a time window; video keeps playing.</li>
               <li><strong>Backup</strong> — Export/Import settings JSON only. Wallpapers stay in this browser’s storage and are not included.</li>
+              <li><strong>Updates</strong> — General → Check for updates (GitHub). If newer: download ZIP or git pull, replace the extension folder, Reload on chrome://extensions. Data stays local.</li>
               <li><strong>Escape</strong> — closes settings / preview, or exits focus mode.</li>
             </ol>
             <p class="help">Gear button (bottom-right) opens settings anytime.</p>
@@ -154,6 +155,12 @@
               </label>
             </div>
             <p class="help">Export/import includes layout & options. Wallpapers stay in this browser and are not included.</p>
+            <div class="row gap">
+              <button id="checkUpdateBtn" class="btn" type="button">Check for updates</button>
+              <button id="openUpdateBtn" class="btn ghost" type="button" hidden>Open download</button>
+            </div>
+            <p id="updateStatus" class="help">Current version —</p>
+            <p class="help">Free updates via GitHub. If a newer build exists: download ZIP (or git pull), replace this folder, then Reload on chrome://extensions. Settings & wallpapers stay in the browser.</p>
           </div>
         </section>
 
