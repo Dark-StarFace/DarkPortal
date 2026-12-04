@@ -32,15 +32,25 @@ Runs fully local — no accounts, no analytics, no cloud sync.
 
 ## Install (Chrome / Edge)
 
-1. Clone or download this repo
-2. Open `chrome://extensions` (or `edge://extensions`)
-3. Enable **Developer mode**
-4. **Load unpacked** → select the folder that contains `manifest.json`
-5. Disable other New Tab extensions so they do not conflict
+### Recommended: release ZIP
+
+1. Download **`DarkPortal-x.y.z.zip`** from [Releases](https://github.com/Dark-StarFace/DarkPortal/releases/latest)  
+   (use the asset named `DarkPortal-…zip`, **not** “Source code”)
+2. Extract the ZIP anywhere
+3. Open `chrome://extensions` (or `edge://extensions`)
+4. Enable **Developer mode**
+5. **Load unpacked** → select the extracted folder (the one that directly contains `manifest.json`)
+6. Disable other New Tab extensions so they do not conflict
+
+> Chrome cannot install GitHub’s nested “Source code” ZIP as-is (`Could not unzip extension`). Always extract first, or use the packaged `DarkPortal-*.zip` asset.
+
+### Or clone
 
 ```bash
 git clone https://github.com/Dark-StarFace/DarkPortal.git
 ```
+
+Then Load unpacked → the clone folder.
 
 Uploaded wallpapers stay in **this browser’s** IndexedDB. Removing the extension clears them.
 
@@ -65,8 +75,8 @@ Open **Settings** (gear, bottom-right) → **How to** for the in-app guide. Shor
 ### Updating an existing install
 
 1. Settings → **Check for updates** (or watch [Releases](https://github.com/Dark-StarFace/DarkPortal/releases))
-2. Download the new ZIP **or** `git pull` in your clone
-3. Replace / refresh the extension folder
+2. Download **`DarkPortal-*.zip`** from the release assets (or `git pull`)
+3. Extract / replace the extension folder
 4. `chrome://extensions` → DarkPortal → **Reload**
 
 Settings and wallpapers stay in the browser (not wiped by Reload).

@@ -12,6 +12,9 @@ Desktop.ini
 .gh_token_env
 *.zip
 
+# Pack output
+release/
+
 # Accidental local media dropped in the tree
 *.mp4
 *.webm

@@ -77,12 +77,23 @@ export async function checkForUpdates() {
     const remote = String(data.tag_name || "").replace(/^v/i, "");
     const htmlUrl = data.html_url || RELEASES_PAGE;
     let zipUrl = "";
+    // Prefer packaged Chrome ZIP (manifest at root), not GitHub source archive.
     for (const asset of data.assets || []) {
       const name = String(asset.name || "").toLowerCase();
       const url = String(asset.browser_download_url || "");
-      if (name.endsWith(".zip")) {
+      if (name.startsWith("darkportal-") && name.endsWith(".zip")) {
         zipUrl = url;
         break;
+      }
+    }
+    if (!zipUrl) {
+      for (const asset of data.assets || []) {
+        const name = String(asset.name || "").toLowerCase();
+        const url = String(asset.browser_download_url || "");
+        if (name.endsWith(".zip") && !name.includes("source")) {
+          zipUrl = url;
+          break;
+        }
       }
     }
     if (!zipUrl && remote) {
