@@ -151,7 +151,7 @@
               <li><strong>Focus</strong> — double-click empty space to hide UI. Press F11 for browser fullscreen. With “Minimal bar in fullscreen”, clock / date / weather stay centered at the bottom in F11.</li>
               <li><strong>Quiet hours</strong> — dim wallpaper brightness in a time window; video keeps playing.</li>
               <li><strong>Backup</strong> — Export/Import settings JSON only. Wallpapers stay in this browser’s storage and are not included.</li>
-              <li><strong>Updates</strong> — General → Check for updates → <em>Update now</em> (pick install folder once). Or Download ZIP as fallback. Data stays local.</li>
+              <li><strong>Updates</strong> — General → Auto-update (off / check only / auto install) + Check for updates → <em>Update now</em> (pick install folder once). Download ZIP as fallback. Data stays local.</li>
               <li><strong>Escape</strong> — closes settings / preview, or exits focus mode.</li>
             </ol>
             <p class="help">Gear button (bottom-right) opens settings anytime.</p>
@@ -205,13 +205,22 @@
               </label>
             </div>
             <p class="help">Export/import includes layout & options. Wallpapers stay in this browser and are not included.</p>
+            <label>
+              <span data-i18n="autoUpdate">Auto-update</span>
+              <select id="autoUpdate">
+                <option value="off" data-i18n="autoUpdateOff">Off</option>
+                <option value="check" data-i18n="autoUpdateCheck">Check only (notify)</option>
+                <option value="install" data-i18n="autoUpdateInstall">Auto install when possible</option>
+              </select>
+            </label>
+            <p class="help" data-i18n="autoUpdateHelp">Check only is default. Auto install needs one successful Update now (folder + Allow) first; then new tabs can install quietly.</p>
             <div class="row gap">
-              <button id="checkUpdateBtn" class="btn" type="button">Check for updates</button>
-              <button id="applyUpdateBtn" class="btn" type="button" hidden>Update now</button>
-              <button id="openUpdateBtn" class="btn ghost" type="button" hidden>Download ZIP</button>
+              <button id="checkUpdateBtn" class="btn" type="button" data-i18n="checkUpdates">Check for updates</button>
+              <button id="applyUpdateBtn" class="btn" type="button" hidden data-i18n="updateNow">Update now</button>
+              <button id="openUpdateBtn" class="btn ghost" type="button" hidden data-i18n="downloadZip">Download ZIP</button>
             </div>
             <p id="updateStatus" class="help">Current version —</p>
-            <p class="help">In-app update downloads the release ZIP, asks once for your DarkPortal folder (the one with manifest.json), writes files, then reloads. Settings & wallpapers stay in the browser. “Download ZIP” is a manual fallback.</p>
+            <p class="help">Update now downloads the release ZIP, asks once for your DarkPortal folder (manifest.json), writes files, then reloads. Settings & wallpapers stay local. Download ZIP is the manual fallback.</p>
           </div>
         </section>
 

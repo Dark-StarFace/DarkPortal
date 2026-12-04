@@ -132,9 +132,28 @@ export async function checkForUpdates() {
   };
 }
 
-export function shouldSilentCheck(lastCheckAt) {
+const CHECK_INTERVAL_INSTALL_MS = 6 * 60 * 60 * 1000;
+
+export function shouldSilentCheck(lastCheckAt, autoUpdate = "check") {
+  const mode = autoUpdate || "check";
+  if (mode === "off") return false;
   const last = Number(lastCheckAt) || 0;
-  return Date.now() - last >= CHECK_INTERVAL_MS;
+  const interval = mode === "install" ? CHECK_INTERVAL_INSTALL_MS : CHECK_INTERVAL_MS;
+  return Date.now() - last >= interval;
+}
+
+/** Saved folder with write already granted — no picker / no permission prompt. */
+export async function tryGetGrantedInstallDir() {
+  try {
+    const saved = await loadInstallDirHandle();
+    if (!saved) return null;
+    const state = await saved.queryPermission({ mode: "readwrite" });
+    if (state !== "granted") return null;
+    await saved.getFileHandle("manifest.json");
+    return saved;
+  } catch {
+    return null;
+  }
 }
 
 function openHandleDb() {
@@ -174,10 +193,11 @@ async function loadInstallDirHandle() {
   return handle;
 }
 
-async function ensureReadWrite(handle) {
+async function ensureReadWrite(handle, { allowPrompt = true } = {}) {
   const opts = { mode: "readwrite" };
   let state = await handle.queryPermission(opts);
   if (state === "granted") return true;
+  if (!allowPrompt) return false;
   state = await handle.requestPermission(opts);
   return state === "granted";
 }
@@ -202,21 +222,28 @@ async function pickInstallDir() {
   return handle;
 }
 
-async function getInstallDir({ forcePick = false } = {}) {
+async function getInstallDir({ forcePick = false, allowPick = true } = {}) {
   if (!forcePick) {
     try {
       const saved = await loadInstallDirHandle();
       if (saved) {
-        if (!(await ensureReadWrite(saved))) {
+        if (!(await ensureReadWrite(saved, { allowPrompt: allowPick }))) {
+          if (!allowPick) {
+            throw new Error("Install folder permission not granted yet — use Update now once");
+          }
           throw new Error("Write permission denied — click Allow, or pick the folder again");
         }
         await saved.getFileHandle("manifest.json");
         return saved;
       }
     } catch (error) {
+      if (!allowPick) throw error;
       if (error?.message?.includes("permission")) throw error;
       // stale / wrong folder → fall through to picker
     }
+  }
+  if (!allowPick) {
+    throw new Error("No install folder saved yet — use Update now once to choose it");
   }
   return pickInstallDir();
 }
@@ -277,17 +304,25 @@ function sleep(ms) {
 
 /**
  * Download release ZIP, write into the unpacked install folder, reload extension.
- * Picks the folder first so the click gesture still counts for the directory picker.
+ * Manual Update now: picks folder first (user gesture).
+ * Auto-install: allowPick=false — only uses a previously granted folder handle.
  */
-export async function applyUpdateFromZip(zipUrl, { onStatus, expectedVersion } = {}) {
+export async function applyUpdateFromZip(
+  zipUrl,
+  { onStatus, expectedVersion, allowPick = true } = {}
+) {
   if (!zipUrl) throw new Error("No download URL");
   if (!isPackagedReleaseZip(zipUrl)) {
     throw new Error("No packaged DarkPortal-*.zip on this release — use Download ZIP / extract manually");
   }
 
-  // 1) Folder FIRST — keeps user activation for showDirectoryPicker / permission.
-  onStatus?.("Choose the DarkPortal folder (the one with manifest.json)…");
-  const dir = await getInstallDir();
+  // Folder first when picking is allowed (keeps user activation for the picker).
+  if (allowPick) {
+    onStatus?.("Choose the DarkPortal folder (the one with manifest.json)…");
+  } else {
+    onStatus?.("Using saved install folder…");
+  }
+  const dir = await getInstallDir({ allowPick });
 
   onStatus?.("Downloading update…");
   const res = await fetch(zipUrl, { cache: "no-store", redirect: "follow" });

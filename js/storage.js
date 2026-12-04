@@ -57,6 +57,8 @@ export const defaultSettings = {
   lastVideoTime: 0,
   lastHourKey: "",
   lastUpdateCheckAt: 0,
+  /** off | check | install — silent GitHub updates when a new tab opens */
+  autoUpdate: "check",
   sequentialIndex: 0,
   showClock: true,
   showDate: true,

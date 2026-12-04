@@ -26,6 +26,7 @@ import {
   isPackagedReleaseZip,
   localVersion,
   shouldSilentCheck,
+  tryGetGrantedInstallDir,
 } from "./updater.js";
 import { t } from "./i18n.js";
 
@@ -64,6 +65,7 @@ const els = {
   searchEngine: $("searchEngine"),
   focusBehavior: $("focusBehavior"),
   showWatermark: $("showWatermark"),
+  autoUpdate: $("autoUpdate"),
   exportBtn: $("exportBtn"),
   importInput: $("importInput"),
   checkUpdateBtn: $("checkUpdateBtn"),
@@ -238,7 +240,7 @@ function showUpdateToast(text) {
   }, 4200);
 }
 
-async function runUpdateCheck({ silent = false } = {}) {
+async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {}) {
   if (!silent) {
     setUpdateStatus("Checking GitHub…");
     showToast("Checking for updates…");
@@ -259,8 +261,25 @@ async function runUpdateCheck({ silent = false } = {}) {
       });
       if (!pendingZipUrl) {
         setUpdateStatus(`${label} · packaged ZIP missing — use Download ZIP`);
+        if (!silent) showToast(`Update available: v${result.remote}`);
+        return result;
       }
-      showToast(`Update available: v${result.remote}`);
+
+      const mode = settings.autoUpdate || "check";
+      if (allowAutoInstall && mode === "install" && pendingZipUrl) {
+        const granted = await tryGetGrantedInstallDir();
+        if (granted) {
+          showUpdateToast(`Auto-updating to v${result.remote}…`);
+          setUpdateStatus(`${label} · Auto-installing…`);
+          await runApplyUpdate({ allowPick: false, fromAuto: true });
+          return result;
+        }
+        setUpdateStatus(`${label} · Auto-install needs Update now once (folder permission)`);
+        showUpdateToast(`Update v${result.remote} ready — click Update now once`);
+        return result;
+      }
+
+      showUpdateToast(`Update available: v${result.remote}`);
       return result;
     }
 
@@ -276,9 +295,9 @@ async function runUpdateCheck({ silent = false } = {}) {
   }
 }
 
-async function runApplyUpdate() {
+async function runApplyUpdate({ allowPick = true, fromAuto = false } = {}) {
   if (updateBusy) {
-    showUpdateToast("Update already running…");
+    if (!fromAuto) showUpdateToast("Update already running…");
     return;
   }
   if (!pendingZipUrl) {
@@ -291,6 +310,7 @@ async function runApplyUpdate() {
   try {
     await applyUpdateFromZip(pendingZipUrl, {
       expectedVersion: pendingRemoteVersion,
+      allowPick,
       onStatus: (text) => {
         setUpdateStatus(text);
         showUpdateToast(text);
@@ -312,8 +332,9 @@ async function runApplyUpdate() {
 }
 
 async function maybeSilentUpdateCheck() {
-  if (!shouldSilentCheck(settings?.lastUpdateCheckAt)) return;
-  await runUpdateCheck({ silent: true });
+  const mode = settings?.autoUpdate || "check";
+  if (!shouldSilentCheck(settings?.lastUpdateCheckAt, mode)) return;
+  await runUpdateCheck({ silent: true, allowAutoInstall: mode === "install" });
 }
 
 function isInteractiveTarget(target) {
@@ -925,6 +946,7 @@ function syncSettingsForm() {
   els.searchEngine.value = settings.searchEngine || "google";
   els.focusBehavior.value = settings.focusBehavior || "hide";
   if (els.showWatermark) els.showWatermark.checked = settings.showWatermark !== false;
+  if (els.autoUpdate) els.autoUpdate.value = settings.autoUpdate || "check";
   els.cycleMode.value = settings.cycleMode;
   els.cycleOrder.value = settings.cycleOrder;
   els.showClock.checked = settings.showClock;
@@ -1213,6 +1235,16 @@ function bindEvents() {
   });
   els.showWatermark?.addEventListener("change", async () => {
     await patchSettings({ showWatermark: els.showWatermark.checked });
+  });
+  els.autoUpdate?.addEventListener("change", async () => {
+    await patchSettings({ autoUpdate: els.autoUpdate.value });
+    showToast(
+      els.autoUpdate.value === "install"
+        ? "Auto-install on"
+        : els.autoUpdate.value === "off"
+          ? "Auto-update off"
+          : "Auto-check on"
+    );
   });
 
   els.exportBtn.addEventListener("click", () => {

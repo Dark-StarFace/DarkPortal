@@ -20,6 +20,11 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.4.2] — 2026-12-04 · Patch
+
+### Added
+- Auto-update modes: Off / Check only (default) / Auto install when folder permission already granted
+
 ## [1.4.1] — 2026-12-04 · Patch
 
 ### Fixed
