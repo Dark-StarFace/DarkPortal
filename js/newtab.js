@@ -1,0 +1,1111 @@
+import {
+  getSettings,
+  saveSettings,
+  listVideos,
+  addMedia,
+  deleteVideo,
+  getVideoRecord,
+  ensureVideoThumbnail,
+  faviconUrl,
+  normalizeUrl,
+  defaultSettings,
+  SEARCH_ENGINES,
+  CLOCK_FONTS,
+  exportableSettings,
+  inQuietHours,
+  buildGreeting,
+} from "./storage.js";
+import { createVideoEngine } from "./video.js";
+import { geocodeCity, fetchWeather } from "./weather.js";
+import { createLayoutController } from "./layout.js";
+
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  video: $("wallpaper"),
+  image: $("wallpaperImage"),
+  clock: $("clock"),
+  date: $("date"),
+  weather: $("weather"),
+  weatherIcon: $("weatherIcon"),
+  weatherTemp: $("weatherTemp"),
+  weatherPlace: $("weatherPlace"),
+  greeting: $("greeting"),
+  searchForm: $("widget-search"),
+  searchInput: $("searchInput"),
+  links: $("widget-links"),
+  settingsBtn: $("settingsBtn"),
+  settings: $("settings"),
+  settingsClose: $("settingsClose"),
+  toast: $("toast"),
+  tabTitle: $("tabTitle"),
+  searchEngine: $("searchEngine"),
+  focusBehavior: $("focusBehavior"),
+  exportBtn: $("exportBtn"),
+  importInput: $("importInput"),
+  videoUpload: $("videoUpload"),
+  videoList: $("videoList"),
+  cycleMode: $("cycleMode"),
+  cycleOrder: $("cycleOrder"),
+  wpBrightness: $("wpBrightness"),
+  wpContrast: $("wpContrast"),
+  wpSaturate: $("wpSaturate"),
+  wpBlur: $("wpBlur"),
+  wpOverlay: $("wpOverlay"),
+  wpBrightnessVal: $("wpBrightnessVal"),
+  wpContrastVal: $("wpContrastVal"),
+  wpSaturateVal: $("wpSaturateVal"),
+  wpBlurVal: $("wpBlurVal"),
+  wpOverlayVal: $("wpOverlayVal"),
+  wpResetBtn: $("wpResetBtn"),
+  quietEnabled: $("quietEnabled"),
+  quietStart: $("quietStart"),
+  quietEnd: $("quietEnd"),
+  quietDim: $("quietDim"),
+  quietDimVal: $("quietDimVal"),
+  clockFont: $("clockFont"),
+  textColor: $("textColor"),
+  textShadowOpacity: $("textShadowOpacity"),
+  textShadowBlur: $("textShadowBlur"),
+  textShadowOpacityVal: $("textShadowOpacityVal"),
+  textShadowBlurVal: $("textShadowBlurVal"),
+  scaleClock: $("scaleClock"),
+  scaleDate: $("scaleDate"),
+  scaleWeather: $("scaleWeather"),
+  scaleSearch: $("scaleSearch"),
+  scaleLinks: $("scaleLinks"),
+  scaleGreeting: $("scaleGreeting"),
+  scaleClockVal: $("scaleClockVal"),
+  scaleDateVal: $("scaleDateVal"),
+  scaleWeatherVal: $("scaleWeatherVal"),
+  scaleSearchVal: $("scaleSearchVal"),
+  scaleLinksVal: $("scaleLinksVal"),
+  scaleGreetingVal: $("scaleGreetingVal"),
+  showGreeting: $("showGreeting"),
+  greetingName: $("greetingName"),
+  greetingMode: $("greetingMode"),
+  customQuote: $("customQuote"),
+  showClock: $("showClock"),
+  showDate: $("showDate"),
+  showWeather: $("showWeather"),
+  showSearch: $("showSearch"),
+  showLinks: $("showLinks"),
+  layoutLocked: $("layoutLocked"),
+  resetLayoutBtn: $("resetLayoutBtn"),
+  clockFormat: $("clockFormat"),
+  weatherQuery: $("weatherQuery"),
+  weatherSearchBtn: $("weatherSearchBtn"),
+  weatherStatus: $("weatherStatus"),
+  weatherUnit: $("weatherUnit"),
+  linkTitle: $("linkTitle"),
+  linkUrl: $("linkUrl"),
+  linkAddBtn: $("linkAddBtn"),
+  linkList: $("linkList"),
+  previewModal: $("previewModal"),
+  previewVideo: $("previewVideo"),
+  previewImage: $("previewImage"),
+  previewTitle: $("previewTitle"),
+  previewClose: $("previewClose"),
+  previewUseBtn: $("previewUseBtn"),
+  minimalBar: $("minimalBar"),
+  minClock: $("minClock"),
+  minDate: $("minDate"),
+  minWeather: $("minWeather"),
+  metaGeneral: $("metaGeneral"),
+  metaWallpaper: $("metaWallpaper"),
+  metaLayout: $("metaLayout"),
+  metaWeather: $("metaWeather"),
+  metaLinks: $("metaLinks"),
+  metaQuiet: $("metaQuiet"),
+  metaAppearance: $("metaAppearance"),
+  metaGreeting: $("metaGreeting"),
+  widgets: {
+    clock: $("widget-clock"),
+    date: $("widget-date"),
+    weather: $("widget-weather"),
+    search: $("widget-search"),
+    links: $("widget-links"),
+    greeting: $("widget-greeting"),
+  },
+};
+
+let settings = null;
+let toastTimer = null;
+let focusMode = false;
+let previewObjectUrl = null;
+let previewVideoId = null;
+const thumbUrls = new Map();
+
+const engine = createVideoEngine(els.video, {
+  imageEl: els.image,
+  onChange: () => {
+    renderVideoList().catch(() => {});
+    updateSectionMetas();
+  },
+});
+
+const layout = createLayoutController({
+  getSettings: () => settings,
+  setSettings: (next) => {
+    settings = next;
+  },
+  onToast: showToast,
+});
+
+function showToast(text) {
+  els.toast.hidden = false;
+  els.toast.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    els.toast.hidden = true;
+  }, 1400);
+}
+
+function isInteractiveTarget(target) {
+  return Boolean(
+    target.closest(
+      "a, button, input, select, textarea, label, .settings, .settings-btn, .widget, .preview-modal, .minimal-bar"
+    )
+  );
+}
+
+function isFullscreen() {
+  // Fullscreen API (rare here) OR browser F11 (no chrome UI).
+  // F11 does not set document.fullscreenElement.
+  if (document.fullscreenElement) return true;
+  const w = Math.max(window.outerWidth, window.innerWidth);
+  const h = Math.max(window.outerHeight, window.innerHeight);
+  return w >= screen.width - 1 && h >= screen.height - 1;
+}
+
+function syncFocusPresentation() {
+  const minimal =
+    focusMode &&
+    settings?.focusBehavior === "minimal" &&
+    isFullscreen();
+
+  document.body.classList.toggle("focus-mode", focusMode);
+  document.body.classList.toggle("focus-minimal-bar", minimal);
+  els.minimalBar.hidden = !minimal;
+}
+
+function enterFocus() {
+  focusMode = true;
+  syncFocusPresentation();
+  showToast(
+    settings.focusBehavior === "minimal" && isFullscreen()
+      ? "Minimal focus bar"
+      : "Focus mode"
+  );
+}
+
+function exitFocus() {
+  focusMode = false;
+  syncFocusPresentation();
+  showToast("UI back");
+}
+
+function toggleFocus() {
+  if (focusMode) exitFocus();
+  else enterFocus();
+}
+
+function applyTabTitle() {
+  document.title = (settings.tabTitle || "New Tab").trim() || "New Tab";
+}
+
+function applySearchEngine() {
+  const engineCfg = SEARCH_ENGINES[settings.searchEngine] || SEARCH_ENGINES.google;
+  els.searchInput.placeholder = engineCfg.placeholder;
+}
+
+function effectiveBrightness() {
+  const base = settings.wallpaper?.brightness ?? 100;
+  if (!inQuietHours(settings.quietHours)) return base;
+  const dim = settings.quietHours.dimPercent || 0;
+  return Math.max(20, Math.round(base * (1 - dim / 100)));
+}
+
+function applyWallpaperLook() {
+  const wp = settings.wallpaper || defaultSettings.wallpaper;
+  const root = document.documentElement;
+  root.style.setProperty("--wp-brightness", `${effectiveBrightness()}%`);
+  root.style.setProperty("--wp-contrast", `${wp.contrast}%`);
+  root.style.setProperty("--wp-saturate", `${wp.saturate}%`);
+  root.style.setProperty("--wp-blur", `${wp.blur}px`);
+  root.style.setProperty("--overlay", String((wp.overlay || 0) / 100));
+}
+
+function applyAppearance() {
+  const root = document.documentElement;
+  const font = CLOCK_FONTS[settings.clockFont] || CLOCK_FONTS.sans;
+  const color = settings.textStyle?.color || "#ffffff";
+  const opacity = (settings.textStyle?.shadowOpacity ?? 45) / 100;
+  const blur = settings.textStyle?.shadowBlur ?? 18;
+  root.style.setProperty("--clock-font", font.value);
+  root.style.setProperty("--text", color);
+  root.style.setProperty("--muted", hexToRgba(color, 0.72));
+  root.style.setProperty("--faint", hexToRgba(color, 0.42));
+  root.style.setProperty("--text-shadow", `0 8px ${blur}px rgba(0, 0, 0, ${opacity})`);
+  root.style.setProperty("--scale-clock", String((settings.scales.clock || 100) / 100));
+  root.style.setProperty("--scale-date", String((settings.scales.date || 100) / 100));
+  root.style.setProperty("--scale-weather", String((settings.scales.weather || 100) / 100));
+  root.style.setProperty("--scale-search", String((settings.scales.search || 100) / 100));
+  root.style.setProperty("--scale-links", String((settings.scales.links || 100) / 100));
+  root.style.setProperty("--scale-greeting", String((settings.scales.greeting || 100) / 100));
+}
+
+function hexToRgba(hex, alpha) {
+  const raw = String(hex || "#ffffff").replace("#", "");
+  const full = raw.length === 3
+    ? raw.split("").map((c) => c + c).join("")
+    : raw;
+  const n = Number.parseInt(full, 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function updateClock() {
+  const now = new Date();
+  const timeText = now.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: settings.clockFormat === "12",
+  });
+  const dateText = now.toLocaleDateString(undefined, {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  els.clock.textContent = timeText;
+  els.date.textContent = dateText;
+  els.minClock.textContent = timeText;
+  els.minDate.textContent = dateText;
+  els.greeting.textContent = buildGreeting(settings, now);
+  applyWallpaperLook();
+}
+
+function applyLayoutVisibility() {
+  els.widgets.clock.hidden = !settings.showClock;
+  els.widgets.date.hidden = !settings.showDate;
+  els.widgets.weather.hidden = !settings.showWeather;
+  els.widgets.search.hidden = !settings.showSearch;
+  els.widgets.links.hidden = !settings.showLinks;
+  els.widgets.greeting.hidden = !settings.showGreeting;
+}
+
+function updateSectionMetas() {
+  els.metaGeneral.textContent = settings.tabTitle || "New Tab";
+  const count = els.videoList?.dataset.count || "0";
+  els.metaWallpaper.textContent = `${count} media`;
+  els.metaLayout.textContent = settings.layoutLocked ? "Positions locked" : "Drag unlocked";
+  els.metaWeather.textContent = settings.weatherName || "No city";
+  const links = settings.links?.length || 0;
+  els.metaLinks.textContent = `${links} link${links === 1 ? "" : "s"}`;
+  els.metaQuiet.textContent = settings.quietHours?.enabled ? "Enabled" : "Off";
+  els.metaAppearance.textContent = CLOCK_FONTS[settings.clockFont]?.label || "Font";
+  els.metaGreeting.textContent = settings.showGreeting
+    ? (settings.greetingName || "On")
+    : "Off";
+}
+
+function setAccordion(sectionName, open) {
+  document.querySelectorAll(".accordion").forEach((section) => {
+    const isTarget = section.dataset.section === sectionName;
+    const shouldOpen = open && isTarget;
+    section.classList.toggle("open", shouldOpen);
+    const head = section.querySelector(".accordion-head");
+    const body = section.querySelector(".accordion-body");
+    if (head) head.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+    if (body) body.hidden = !shouldOpen;
+  });
+}
+
+function bindAccordion() {
+  document.querySelectorAll(".accordion-head").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const section = btn.closest(".accordion");
+      const name = section?.dataset.section || "";
+      const willOpen = !section.classList.contains("open");
+      setAccordion(name, willOpen);
+      settings = await saveSettings({ openSettingsSection: willOpen ? name : "" });
+    });
+  });
+}
+
+function runSearch(query) {
+  const q = String(query || "").trim();
+  if (!q) return;
+  const engineCfg = SEARCH_ENGINES[settings.searchEngine] || SEARCH_ENGINES.google;
+  window.location.assign(engineCfg.url.replace("%s", encodeURIComponent(q)));
+}
+
+function renderLinks() {
+  const links = settings.links || [];
+  els.links.innerHTML = "";
+  for (const link of links) {
+    const a = document.createElement("a");
+    a.className = "link-item";
+    a.href = link.url;
+    a.rel = "noopener noreferrer";
+    a.title = link.title || link.url;
+
+    const icon = document.createElement("div");
+    icon.className = "link-icon";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.src = faviconUrl(link.url);
+    img.referrerPolicy = "no-referrer";
+    icon.appendChild(img);
+
+    const label = document.createElement("div");
+    label.className = "link-label";
+    label.textContent = link.title || safeHost(link.url);
+
+    a.append(icon, label);
+    els.links.appendChild(a);
+  }
+}
+
+function safeHost(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function formatSize(bytes) {
+  if (!bytes) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  let n = bytes;
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i += 1;
+  }
+  return `${n.toFixed(i ? 1 : 0)} ${units[i]}`;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function revokeThumbUrls() {
+  for (const url of thumbUrls.values()) URL.revokeObjectURL(url);
+  thumbUrls.clear();
+}
+
+function thumbUrlFor(video) {
+  if (thumbUrls.has(video.id)) return thumbUrls.get(video.id);
+  if (!video.thumbBlob) return "";
+  const url = URL.createObjectURL(video.thumbBlob);
+  thumbUrls.set(video.id, url);
+  return url;
+}
+
+async function openPreview(mediaId) {
+  const record = await getVideoRecord(mediaId);
+  if (!record?.blob) {
+    showToast("Media missing");
+    return;
+  }
+  closePreview();
+  previewVideoId = mediaId;
+  previewObjectUrl = URL.createObjectURL(record.blob);
+  els.previewTitle.textContent = record.name;
+
+  if (record.kind === "image") {
+    els.previewVideo.hidden = true;
+    els.previewImage.hidden = false;
+    els.previewImage.src = previewObjectUrl;
+  } else {
+    els.previewImage.hidden = true;
+    els.previewVideo.hidden = false;
+    els.previewVideo.src = previewObjectUrl;
+    try {
+      await els.previewVideo.play();
+    } catch {
+      // controls remain
+    }
+  }
+  els.previewModal.hidden = false;
+}
+
+function closePreview() {
+  els.previewVideo.pause();
+  els.previewVideo.removeAttribute("src");
+  els.previewVideo.load();
+  els.previewImage.removeAttribute("src");
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+    previewObjectUrl = null;
+  }
+  previewVideoId = null;
+  els.previewModal.hidden = true;
+}
+
+async function renderVideoList() {
+  const videos = await listVideos();
+  const currentId = engine.getCurrentId();
+  revokeThumbUrls();
+  els.videoList.innerHTML = "";
+  els.videoList.dataset.count = String(videos.length);
+  updateSectionMetas();
+
+  if (!videos.length) {
+    const empty = document.createElement("div");
+    empty.className = "help";
+    empty.textContent = "No media yet. Upload a video or image wallpaper.";
+    els.videoList.appendChild(empty);
+    return;
+  }
+
+  for (const video of videos) {
+    if (!video.thumbBlob) {
+      ensureVideoThumbnail(video.id)
+        .then((thumb) => {
+          if (thumb) renderVideoList().catch(() => {});
+        })
+        .catch(() => {});
+    }
+
+    const card = document.createElement("div");
+    card.className = "video-card" + (video.id === currentId ? " active" : "");
+
+    const thumbBtn = document.createElement("button");
+    thumbBtn.type = "button";
+    thumbBtn.className = "video-thumb";
+    thumbBtn.title = "Preview";
+    const thumbSrc = thumbUrlFor(video);
+    if (thumbSrc) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = thumbSrc;
+      thumbBtn.appendChild(img);
+    } else {
+      const fallback = document.createElement("div");
+      fallback.className = "thumb-fallback";
+      fallback.textContent = video.kind === "image" ? "Image" : "Video";
+      thumbBtn.appendChild(fallback);
+    }
+    const play = document.createElement("div");
+    play.className = "thumb-play";
+    play.textContent = video.kind === "image" ? "▣" : "▶";
+    thumbBtn.appendChild(play);
+    thumbBtn.addEventListener("click", () => openPreview(video.id));
+
+    const metaWrap = document.createElement("div");
+    metaWrap.className = "item-meta";
+    metaWrap.innerHTML = `<strong title="${escapeHtml(video.name)}">${escapeHtml(video.name)}</strong><span>${video.kind === "image" ? "Image" : "Video"} · ${formatSize(video.size)}</span>`;
+
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+    actions.style.marginTop = "8px";
+
+    const useBtn = document.createElement("button");
+    useBtn.type = "button";
+    useBtn.className = "mini-btn";
+    useBtn.textContent = "Use";
+    useBtn.addEventListener("click", async () => {
+      await engine.playId(video.id, { lock: true });
+      settings = await getSettings();
+      syncSettingsForm();
+      showToast("Locked this wallpaper");
+      await renderVideoList();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "mini-btn danger";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async () => {
+      await deleteVideo(video.id);
+      if (settings.lockedVideoId === video.id || settings.lastVideoId === video.id) {
+        settings = await saveSettings({
+          lockedVideoId: null,
+          lastVideoId: null,
+          lastVideoTime: 0,
+        });
+      }
+      await engine.refreshAfterLibraryChange();
+      settings = await getSettings();
+      await renderVideoList();
+      showToast("Removed");
+    });
+
+    actions.append(useBtn, delBtn);
+    const right = document.createElement("div");
+    right.append(metaWrap, actions);
+    card.append(thumbBtn, right);
+    els.videoList.appendChild(card);
+  }
+}
+
+function renderLinkList() {
+  els.linkList.innerHTML = "";
+  const links = settings.links || [];
+  if (!links.length) {
+    const empty = document.createElement("li");
+    empty.innerHTML = `<div class="item-meta"><strong>No links yet</strong><span>Add your frequent sites</span></div>`;
+    els.linkList.appendChild(empty);
+    updateSectionMetas();
+    return;
+  }
+
+  links.forEach((link, index) => {
+    const li = document.createElement("li");
+    const meta = document.createElement("div");
+    meta.className = "item-meta";
+    meta.innerHTML = `<strong>${escapeHtml(link.title || safeHost(link.url))}</strong><span>${escapeHtml(link.url)}</span>`;
+
+    const actions = document.createElement("div");
+    actions.className = "item-actions";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "mini-btn";
+    upBtn.textContent = "↑";
+    upBtn.disabled = index === 0;
+    upBtn.addEventListener("click", async () => {
+      const next = settings.links.slice();
+      [next[index - 1], next[index]] = [next[index], next[index - 1]];
+      settings = await saveSettings({ links: next });
+      renderLinks();
+      renderLinkList();
+    });
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "mini-btn";
+    downBtn.textContent = "↓";
+    downBtn.disabled = index === links.length - 1;
+    downBtn.addEventListener("click", async () => {
+      const next = settings.links.slice();
+      [next[index + 1], next[index]] = [next[index], next[index + 1]];
+      settings = await saveSettings({ links: next });
+      renderLinks();
+      renderLinkList();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "mini-btn danger";
+    delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", async () => {
+      const next = settings.links.filter((l) => l.id !== link.id);
+      settings = await saveSettings({ links: next });
+      renderLinks();
+      renderLinkList();
+    });
+
+    actions.append(upBtn, downBtn, delBtn);
+    li.append(meta, actions);
+    els.linkList.appendChild(li);
+  });
+  updateSectionMetas();
+}
+
+function syncWallpaperForm() {
+  const wp = settings.wallpaper;
+  els.wpBrightness.value = wp.brightness;
+  els.wpContrast.value = wp.contrast;
+  els.wpSaturate.value = wp.saturate;
+  els.wpBlur.value = wp.blur;
+  els.wpOverlay.value = wp.overlay;
+  els.wpBrightnessVal.textContent = `${wp.brightness}%`;
+  els.wpContrastVal.textContent = `${wp.contrast}%`;
+  els.wpSaturateVal.textContent = `${wp.saturate}%`;
+  els.wpBlurVal.textContent = `${wp.blur}px`;
+  els.wpOverlayVal.textContent = `${wp.overlay}%`;
+}
+
+function syncAppearanceForm() {
+  els.clockFont.value = settings.clockFont || "sans";
+  els.textColor.value = settings.textStyle.color || "#ffffff";
+  els.textShadowOpacity.value = settings.textStyle.shadowOpacity;
+  els.textShadowBlur.value = settings.textStyle.shadowBlur;
+  els.textShadowOpacityVal.textContent = `${settings.textStyle.shadowOpacity}%`;
+  els.textShadowBlurVal.textContent = `${settings.textStyle.shadowBlur}px`;
+  els.scaleClock.value = settings.scales.clock;
+  els.scaleDate.value = settings.scales.date;
+  els.scaleWeather.value = settings.scales.weather;
+  els.scaleSearch.value = settings.scales.search;
+  els.scaleLinks.value = settings.scales.links;
+  els.scaleGreeting.value = settings.scales.greeting;
+  els.scaleClockVal.textContent = `${settings.scales.clock}%`;
+  els.scaleDateVal.textContent = `${settings.scales.date}%`;
+  els.scaleWeatherVal.textContent = `${settings.scales.weather}%`;
+  els.scaleSearchVal.textContent = `${settings.scales.search}%`;
+  els.scaleLinksVal.textContent = `${settings.scales.links}%`;
+  els.scaleGreetingVal.textContent = `${settings.scales.greeting}%`;
+}
+
+function syncSettingsForm() {
+  els.tabTitle.value = settings.tabTitle || "New Tab";
+  els.searchEngine.value = settings.searchEngine || "google";
+  els.focusBehavior.value = settings.focusBehavior || "hide";
+  els.cycleMode.value = settings.cycleMode;
+  els.cycleOrder.value = settings.cycleOrder;
+  els.showClock.checked = settings.showClock;
+  els.showDate.checked = settings.showDate;
+  els.showWeather.checked = settings.showWeather;
+  els.showSearch.checked = settings.showSearch;
+  els.showLinks.checked = settings.showLinks;
+  els.showGreeting.checked = settings.showGreeting;
+  els.layoutLocked.checked = settings.layoutLocked;
+  els.clockFormat.value = settings.clockFormat;
+  els.weatherUnit.value = settings.weatherUnit;
+  els.weatherQuery.value = settings.weatherQuery || settings.weatherName || "";
+  els.weatherStatus.textContent = settings.weatherName
+    ? `Using: ${settings.weatherName}`
+    : "No city set yet";
+  els.greetingName.value = settings.greetingName || "";
+  els.greetingMode.value = settings.greetingMode || "auto";
+  els.customQuote.value = settings.customQuote || "";
+  els.quietEnabled.checked = Boolean(settings.quietHours.enabled);
+  els.quietStart.value = settings.quietHours.start || "22:00";
+  els.quietEnd.value = settings.quietHours.end || "07:00";
+  els.quietDim.value = settings.quietHours.dimPercent || 35;
+  els.quietDimVal.textContent = `${settings.quietHours.dimPercent || 35}%`;
+  syncWallpaperForm();
+  syncAppearanceForm();
+  updateSectionMetas();
+}
+
+async function refreshWeather() {
+  if (!settings.showWeather) {
+    els.widgets.weather.hidden = true;
+    els.minWeather.textContent = "";
+    return;
+  }
+  els.widgets.weather.hidden = false;
+  if (settings.weatherLat == null || settings.weatherLon == null) {
+    els.weatherIcon.textContent = "📍";
+    els.weatherTemp.textContent = "Set city";
+    els.weatherPlace.textContent = "";
+    els.minWeather.textContent = "Set city";
+    return;
+  }
+
+  try {
+    const data = await fetchWeather({
+      lat: settings.weatherLat,
+      lon: settings.weatherLon,
+      unit: settings.weatherUnit,
+    });
+    els.weatherIcon.textContent = data.icon;
+    els.weatherTemp.textContent = `${Math.round(data.temp)}${data.unitLabel}`;
+    els.weatherPlace.textContent = settings.weatherName || "";
+    els.minWeather.textContent = `${data.icon} ${Math.round(data.temp)}${data.unitLabel}`;
+  } catch {
+    els.weatherIcon.textContent = "⚠️";
+    els.weatherTemp.textContent = "Weather unavailable";
+    els.weatherPlace.textContent = "";
+    els.minWeather.textContent = "Weather unavailable";
+  }
+}
+
+function openSettings() {
+  els.settings.hidden = false;
+  els.settings.setAttribute("aria-hidden", "false");
+  syncSettingsForm();
+  if (settings.openSettingsSection) setAccordion(settings.openSettingsSection, true);
+  renderVideoList().catch(() => {});
+  renderLinkList();
+}
+
+function closeSettings() {
+  els.settings.hidden = true;
+  els.settings.setAttribute("aria-hidden", "true");
+}
+
+async function patchSettings(partial) {
+  settings = await saveSettings(partial);
+  applyTabTitle();
+  applySearchEngine();
+  applyWallpaperLook();
+  applyAppearance();
+  applyLayoutVisibility();
+  layout.applyPositions(settings);
+  layout.applyLockState(settings);
+  updateClock();
+  renderLinks();
+  updateSectionMetas();
+  syncFocusPresentation();
+  if ("showWeather" in partial || "weatherUnit" in partial || "weatherLat" in partial) {
+    await refreshWeather();
+  }
+  return settings;
+}
+
+async function patchNested(group, key, value) {
+  const nextGroup = { ...settings[group], [key]: value };
+  settings = await saveSettings({ [group]: nextGroup });
+  if (group === "wallpaper" || group === "quietHours") applyWallpaperLook();
+  if (group === "textStyle" || group === "scales") applyAppearance();
+  if (group === "quietHours") updateSectionMetas();
+  return settings;
+}
+
+function bindEvents() {
+  layout.bind();
+  bindAccordion();
+
+  document.addEventListener("dblclick", (event) => {
+    if (isInteractiveTarget(event.target)) return;
+    if (!els.settings.hidden) return;
+    event.preventDefault();
+    toggleFocus();
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    syncFocusPresentation();
+  });
+  // F11 toggles browser fullscreen via resize, not fullscreenchange.
+  window.addEventListener("resize", () => {
+    if (focusMode) syncFocusPresentation();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (!els.previewModal.hidden) {
+        closePreview();
+        return;
+      }
+      if (!els.settings.hidden) {
+        closeSettings();
+        return;
+      }
+      if (focusMode) exitFocus();
+    }
+  });
+
+  els.searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    runSearch(els.searchInput.value);
+  });
+
+  els.settingsBtn.addEventListener("click", openSettings);
+  els.settingsClose.addEventListener("click", closeSettings);
+  els.settings.addEventListener("click", (event) => {
+    if (event.target === els.settings) closeSettings();
+  });
+
+  els.previewClose.addEventListener("click", closePreview);
+  els.previewModal.addEventListener("click", (event) => {
+    if (event.target === els.previewModal) closePreview();
+  });
+  els.previewUseBtn.addEventListener("click", async () => {
+    if (!previewVideoId) return;
+    const id = previewVideoId;
+    closePreview();
+    await engine.playId(id, { lock: true });
+    settings = await getSettings();
+    syncSettingsForm();
+    await renderVideoList();
+    showToast("Locked this wallpaper");
+  });
+
+  els.tabTitle.addEventListener("change", async () => {
+    await patchSettings({ tabTitle: els.tabTitle.value.trim() || "New Tab" });
+    showToast("Tab title saved");
+  });
+  els.searchEngine.addEventListener("change", async () => {
+    await patchSettings({ searchEngine: els.searchEngine.value });
+    showToast("Search engine saved");
+  });
+  els.focusBehavior.addEventListener("change", async () => {
+    await patchSettings({ focusBehavior: els.focusBehavior.value });
+    syncFocusPresentation();
+    showToast("Focus behavior saved");
+  });
+
+  els.exportBtn.addEventListener("click", () => {
+    const payload = exportableSettings(settings);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `darkportal-settings-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Settings exported");
+  });
+
+  els.importInput.addEventListener("change", async () => {
+    const file = els.importInput.files?.[0];
+    els.importInput.value = "";
+    if (!file) return;
+    try {
+      const raw = JSON.parse(await file.text());
+      const imported = raw.settings || raw;
+      if (!imported || typeof imported !== "object") throw new Error("Invalid file");
+      const {
+        lastVideoId,
+        lockedVideoId,
+        lastVideoTime,
+        ...safe
+      } = imported;
+      settings = await saveSettings({
+        ...safe,
+        lastVideoId: settings.lastVideoId,
+        lockedVideoId: settings.lockedVideoId,
+        lastVideoTime: settings.lastVideoTime,
+      });
+      applyTabTitle();
+      applySearchEngine();
+      applyWallpaperLook();
+      applyAppearance();
+      applyLayoutVisibility();
+      layout.applyPositions(settings);
+      layout.applyLockState(settings);
+      syncSettingsForm();
+      renderLinks();
+      await refreshWeather();
+      showToast("Settings imported");
+    } catch {
+      showToast("Import failed");
+    }
+  });
+
+  els.videoUpload.addEventListener("change", async () => {
+    const file = els.videoUpload.files?.[0];
+    els.videoUpload.value = "";
+    if (!file) return;
+    try {
+      showToast("Uploading...");
+      const meta = await addMedia(file);
+      const videos = await listVideos();
+      if (videos.length === 1) await engine.playId(meta.id, { lock: true });
+      else await engine.refreshAfterLibraryChange();
+      settings = await getSettings();
+      syncSettingsForm();
+      setAccordion("wallpaper", true);
+      await renderVideoList();
+      showToast("Media added");
+    } catch (error) {
+      showToast(error.message || "Upload failed");
+    }
+  });
+
+  els.cycleMode.addEventListener("change", async () => {
+    await patchSettings({ cycleMode: els.cycleMode.value });
+  });
+  els.cycleOrder.addEventListener("change", async () => {
+    await patchSettings({ cycleOrder: els.cycleOrder.value });
+  });
+  els.clockFormat.addEventListener("change", async () => {
+    await patchSettings({ clockFormat: els.clockFormat.value });
+  });
+  els.weatherUnit.addEventListener("change", async () => {
+    await patchSettings({ weatherUnit: els.weatherUnit.value });
+  });
+  els.clockFont.addEventListener("change", async () => {
+    await patchSettings({ clockFont: els.clockFont.value });
+  });
+  els.greetingMode.addEventListener("change", async () => {
+    await patchSettings({ greetingMode: els.greetingMode.value });
+  });
+  els.greetingName.addEventListener("change", async () => {
+    await patchSettings({ greetingName: els.greetingName.value.trim() });
+  });
+  els.customQuote.addEventListener("change", async () => {
+    await patchSettings({ customQuote: els.customQuote.value.trim() });
+  });
+
+  for (const [id, key] of [
+    ["showClock", "showClock"],
+    ["showDate", "showDate"],
+    ["showWeather", "showWeather"],
+    ["showSearch", "showSearch"],
+    ["showLinks", "showLinks"],
+    ["showGreeting", "showGreeting"],
+  ]) {
+    els[id].addEventListener("change", async () => {
+      await patchSettings({ [key]: els[id].checked });
+    });
+  }
+
+  els.layoutLocked.addEventListener("change", async () => {
+    await patchSettings({ layoutLocked: els.layoutLocked.checked });
+    showToast(els.layoutLocked.checked ? "Layout locked" : "Layout unlocked");
+  });
+  els.resetLayoutBtn.addEventListener("click", async () => {
+    settings = await layout.resetPositions();
+    syncSettingsForm();
+  });
+
+  const wallpaperMap = [
+    ["wpBrightness", "brightness"],
+    ["wpContrast", "contrast"],
+    ["wpSaturate", "saturate"],
+    ["wpBlur", "blur"],
+    ["wpOverlay", "overlay"],
+  ];
+  for (const [id, key] of wallpaperMap) {
+    els[id].addEventListener("input", () => {
+      settings = {
+        ...settings,
+        wallpaper: { ...settings.wallpaper, [key]: Number(els[id].value) },
+      };
+      applyWallpaperLook();
+      syncWallpaperForm();
+    });
+    els[id].addEventListener("change", async () => {
+      await patchNested("wallpaper", key, Number(els[id].value));
+      syncWallpaperForm();
+    });
+  }
+
+  els.wpResetBtn.addEventListener("click", async () => {
+    settings = await saveSettings({ wallpaper: { ...defaultSettings.wallpaper } });
+    applyWallpaperLook();
+    syncWallpaperForm();
+    showToast("Wallpaper look reset");
+  });
+
+  els.quietEnabled.addEventListener("change", async () => {
+    await patchNested("quietHours", "enabled", els.quietEnabled.checked);
+    syncSettingsForm();
+  });
+  els.quietStart.addEventListener("change", async () => {
+    await patchNested("quietHours", "start", els.quietStart.value || "22:00");
+  });
+  els.quietEnd.addEventListener("change", async () => {
+    await patchNested("quietHours", "end", els.quietEnd.value || "07:00");
+  });
+  els.quietDim.addEventListener("input", () => {
+    els.quietDimVal.textContent = `${els.quietDim.value}%`;
+    settings = {
+      ...settings,
+      quietHours: { ...settings.quietHours, dimPercent: Number(els.quietDim.value) },
+    };
+    applyWallpaperLook();
+  });
+  els.quietDim.addEventListener("change", async () => {
+    await patchNested("quietHours", "dimPercent", Number(els.quietDim.value));
+    syncSettingsForm();
+  });
+
+  els.textColor.addEventListener("input", () => {
+    settings = {
+      ...settings,
+      textStyle: { ...settings.textStyle, color: els.textColor.value },
+    };
+    applyAppearance();
+  });
+  els.textColor.addEventListener("change", async () => {
+    await patchNested("textStyle", "color", els.textColor.value);
+  });
+
+  for (const [id, key, suffix] of [
+    ["textShadowOpacity", "shadowOpacity", "%"],
+    ["textShadowBlur", "shadowBlur", "px"],
+  ]) {
+    els[id].addEventListener("input", () => {
+      settings = {
+        ...settings,
+        textStyle: { ...settings.textStyle, [key]: Number(els[id].value) },
+      };
+      els[`${id}Val`].textContent = `${els[id].value}${suffix}`;
+      applyAppearance();
+    });
+    els[id].addEventListener("change", async () => {
+      await patchNested("textStyle", key, Number(els[id].value));
+      syncAppearanceForm();
+    });
+  }
+
+  for (const [id, key] of [
+    ["scaleClock", "clock"],
+    ["scaleDate", "date"],
+    ["scaleWeather", "weather"],
+    ["scaleSearch", "search"],
+    ["scaleLinks", "links"],
+    ["scaleGreeting", "greeting"],
+  ]) {
+    els[id].addEventListener("input", () => {
+      settings = {
+        ...settings,
+        scales: { ...settings.scales, [key]: Number(els[id].value) },
+      };
+      els[`${id}Val`].textContent = `${els[id].value}%`;
+      applyAppearance();
+    });
+    els[id].addEventListener("change", async () => {
+      await patchNested("scales", key, Number(els[id].value));
+      syncAppearanceForm();
+    });
+  }
+
+  els.weatherSearchBtn.addEventListener("click", async () => {
+    try {
+      const place = await geocodeCity(els.weatherQuery.value);
+      settings = await saveSettings({
+        weatherQuery: els.weatherQuery.value.trim(),
+        weatherName: place.name,
+        weatherLat: place.lat,
+        weatherLon: place.lon,
+      });
+      syncSettingsForm();
+      await refreshWeather();
+      showToast("Weather location set");
+    } catch (error) {
+      els.weatherStatus.textContent = error.message || "Failed";
+      showToast(error.message || "City lookup failed");
+    }
+  });
+
+  els.linkAddBtn.addEventListener("click", async () => {
+    const url = normalizeUrl(els.linkUrl.value);
+    if (!url) {
+      showToast("Only http/https URLs allowed");
+      return;
+    }
+    const title = els.linkTitle.value.trim();
+    settings = await saveSettings({
+      links: [...(settings.links || []), { id: crypto.randomUUID(), title, url }],
+    });
+    els.linkTitle.value = "";
+    els.linkUrl.value = "";
+    renderLinks();
+    renderLinkList();
+    showToast("Link added");
+  });
+}
+
+async function init() {
+  settings = await getSettings();
+  applyTabTitle();
+  applySearchEngine();
+  applyWallpaperLook();
+  applyAppearance();
+  applyLayoutVisibility();
+  layout.applyPositions(settings);
+  layout.applyLockState(settings);
+  updateClock();
+  setInterval(updateClock, 1000);
+  renderLinks();
+  bindEvents();
+  syncSettingsForm();
+
+  await engine.boot();
+  settings = await getSettings();
+  await refreshWeather();
+  await renderVideoList();
+  renderLinkList();
+}
+
+init().catch((error) => {
+  console.error(error);
+  showToast("DarkPortal failed to start");
+});

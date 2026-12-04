@@ -1,0 +1,12 @@
+DarkPortal
+Copyright (c) 2026 Dark-StarFace
+
+This product uses third-party services and assets:
+
+- Open-Meteo weather & geocoding APIs — https://open-meteo.com
+- Google Favicon service (s2) for quick-link icons — https://www.google.com/s2/favicons
+
+Chrome / Chromium browser APIs are used under Google’s extension platform terms.
+Wallpaper media is provided by the user and stays in local browser storage (IndexedDB).
+
+See each provider’s terms for full details.

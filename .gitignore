@@ -1,0 +1,24 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.lnk
+*.log
+
+# Local / personal
+.env
+.gh_token_env
+*.zip
+
+# Accidental local media dropped in the tree
+*.mp4
+*.webm
+*.mov
+*.mkv
+*.avi
+*.jpg
+*.jpeg
+*.png
+!icons/*.png

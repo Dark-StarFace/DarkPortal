@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>New Tab</title>
+  <link rel="stylesheet" href="css/newtab.css" />
+</head>
+<body>
+  <div class="wallpaper-stage" id="wallpaperStage">
+    <video
+      id="wallpaper"
+      class="wallpaper"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      disablepictureinpicture
+    ></video>
+    <img id="wallpaperImage" class="wallpaper-image" alt="" hidden />
+  </div>
+  <div class="shade" id="shade" aria-hidden="true"></div>
+  <div id="snapGuides" class="snap-guides" aria-hidden="true"></div>
+
+  <main id="ui" class="ui">
+    <div class="widget widget-greeting" data-widget="greeting" id="widget-greeting" hidden>
+      <div id="greeting" class="greeting"></div>
+    </div>
+
+    <div class="widget widget-clock" data-widget="clock" id="widget-clock">
+      <div id="clock" class="clock">00:00</div>
+    </div>
+
+    <div class="widget widget-date" data-widget="date" id="widget-date">
+      <div id="date" class="date"></div>
+    </div>
+
+    <div class="widget widget-weather" data-widget="weather" id="widget-weather">
+      <div id="weather" class="weather">
+        <span id="weatherIcon" class="weather-icon"></span>
+        <span id="weatherTemp" class="weather-temp"></span>
+        <span id="weatherPlace" class="weather-place"></span>
+      </div>
+    </div>
+
+    <form id="widget-search" class="widget widget-search search" data-widget="search" autocomplete="off">
+      <input
+        id="searchInput"
+        type="search"
+        name="q"
+        placeholder="Search Google"
+        spellcheck="false"
+      />
+    </form>
+
+    <nav id="widget-links" class="widget widget-links links" data-widget="links"></nav>
+  </main>
+
+  <div id="minimalBar" class="minimal-bar" hidden>
+    <span id="minClock" class="minimal-clock">00:00</span>
+    <span id="minDate" class="minimal-date"></span>
+    <span id="minWeather" class="minimal-weather"></span>
+  </div>
+
+  <button id="settingsBtn" class="settings-btn" type="button" title="Settings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.77 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.89 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.05.24.26.42.5.42h3.84c.24 0 .45-.18.5-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+    </svg>
+  </button>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <div id="previewModal" class="preview-modal" hidden>
+    <div class="preview-card">
+      <header class="preview-header">
+        <strong id="previewTitle">Preview</strong>
+        <button id="previewClose" class="icon-btn" type="button" aria-label="Close preview">✕</button>
+      </header>
+      <video id="previewVideo" class="preview-video" muted loop playsinline controls hidden></video>
+      <img id="previewImage" class="preview-video" alt="" hidden />
+      <div class="preview-actions">
+        <button id="previewUseBtn" class="btn" type="button">Use this wallpaper</button>
+      </div>
+    </div>
+  </div>
+
+  <aside id="settings" class="settings" hidden aria-hidden="true">
+    <div class="settings-panel" role="dialog" aria-labelledby="settingsTitle">
+      <header class="settings-header">
+        <div>
+          <p class="brand">DarkPortal</p>
+          <h1 id="settingsTitle">Settings</h1>
+        </div>
+        <button id="settingsClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </header>
+
+      <div class="settings-body">
+        <section class="accordion" data-section="howto">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>How to</span>
+            <span class="accordion-meta">Quick guide</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <ol class="howto-list">
+              <li><strong>Wallpaper</strong> — open Settings → Wallpaper → Upload media (video or image). Prefer 1080p muted files for smooth play.</li>
+              <li><strong>Cycle</strong> — Lock current, Every new tab, or Every hour. Order can be sequential or random.</li>
+              <li><strong>Layout</strong> — unlock positions to drag widgets; pink guides snap to center / thirds. Lock again when done. Reset positions if needed.</li>
+              <li><strong>Search & links</strong> — pick a search engine in General. Add http/https quick links; favicons load automatically.</li>
+              <li><strong>Weather</strong> — set a city and unit. Uses Open-Meteo (no API key).</li>
+              <li><strong>Focus</strong> — double-click empty space to hide UI. Press F11 for browser fullscreen. With “Minimal bar in fullscreen”, clock / date / weather stay centered at the bottom in F11.</li>
+              <li><strong>Quiet hours</strong> — dim wallpaper brightness in a time window; video keeps playing.</li>
+              <li><strong>Backup</strong> — Export/Import settings JSON only. Wallpapers stay in this browser’s storage and are not included.</li>
+              <li><strong>Escape</strong> — closes settings / preview, or exits focus mode.</li>
+            </ol>
+            <p class="help">Gear button (bottom-right) opens settings anytime.</p>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="general">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>General</span>
+            <span class="accordion-meta" id="metaGeneral">Tab title</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label>
+              Tab title
+              <input id="tabTitle" type="text" maxlength="60" placeholder="New Tab" />
+            </label>
+            <label>
+              Search engine
+              <select id="searchEngine">
+                <option value="google">Google</option>
+                <option value="duckduckgo">DuckDuckGo</option>
+                <option value="bing">Bing</option>
+                <option value="youtube">YouTube</option>
+              </select>
+            </label>
+            <label>
+              Focus behavior
+              <select id="focusBehavior">
+                <option value="hide">Hide all UI</option>
+                <option value="minimal">Minimal bar in fullscreen</option>
+              </select>
+            </label>
+            <p class="help">Minimal bar: outside fullscreen hides UI; in F11 fullscreen shows clock, date, and weather centered at the bottom (no chrome).</p>
+            <div class="row gap">
+              <button id="exportBtn" class="btn" type="button">Export settings</button>
+              <label class="file-btn">
+                Import
+                <input id="importInput" type="file" accept="application/json,.json" hidden />
+              </label>
+            </div>
+            <p class="help">Export/import includes layout & options. Wallpapers stay in this browser and are not included.</p>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="wallpaper">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Wallpaper</span>
+            <span class="accordion-meta" id="metaWallpaper">Library & look</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Upload video or image. Overlay defaults to off.</p>
+            <div class="row">
+              <label class="file-btn">
+                Upload media
+                <input id="videoUpload" type="file" accept="video/mp4,video/webm,video/*,image/*" hidden />
+              </label>
+            </div>
+            <div id="videoList" class="video-grid"></div>
+            <div class="grid-2">
+              <label>
+                Change wallpaper
+                <select id="cycleMode">
+                  <option value="lock">Lock current</option>
+                  <option value="newtab">Every new tab</option>
+                  <option value="hourly">Every hour</option>
+                </select>
+              </label>
+              <label>
+                Order
+                <select id="cycleOrder">
+                  <option value="sequential">Sequential</option>
+                  <option value="random">Random</option>
+                </select>
+              </label>
+            </div>
+            <div class="sliders">
+              <label>Brightness <input id="wpBrightness" type="range" min="40" max="160" /><span id="wpBrightnessVal"></span></label>
+              <label>Contrast <input id="wpContrast" type="range" min="50" max="150" /><span id="wpContrastVal"></span></label>
+              <label>Saturation <input id="wpSaturate" type="range" min="0" max="200" /><span id="wpSaturateVal"></span></label>
+              <label>Blur <input id="wpBlur" type="range" min="0" max="20" /><span id="wpBlurVal"></span></label>
+              <label>Overlay <input id="wpOverlay" type="range" min="0" max="70" /><span id="wpOverlayVal"></span></label>
+            </div>
+            <button id="wpResetBtn" class="btn" type="button">Reset look</button>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="quiet">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Quiet hours</span>
+            <span class="accordion-meta" id="metaQuiet">Off</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label class="check-row"><input id="quietEnabled" type="checkbox" /> Enable quiet hours</label>
+            <div class="grid-2">
+              <label>Start <input id="quietStart" type="time" /></label>
+              <label>End <input id="quietEnd" type="time" /></label>
+            </div>
+            <label class="slider-inline">Dim brightness by <input id="quietDim" type="range" min="5" max="70" /><span id="quietDimVal"></span></label>
+            <p class="help">During this window, wallpaper brightness is reduced. Video keeps playing.</p>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="appearance">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Appearance</span>
+            <span class="accordion-meta" id="metaAppearance">Font & text</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label>
+              Clock font
+              <select id="clockFont">
+                <option value="sans">Sans</option>
+                <option value="serif">Serif</option>
+                <option value="mono">Mono</option>
+                <option value="display">Display</option>
+                <option value="rounded">Rounded</option>
+              </select>
+            </label>
+            <label>
+              Text color
+              <input id="textColor" type="color" />
+            </label>
+            <div class="sliders">
+              <label>Shadow <input id="textShadowOpacity" type="range" min="0" max="90" /><span id="textShadowOpacityVal"></span></label>
+              <label>Shadow blur <input id="textShadowBlur" type="range" min="0" max="40" /><span id="textShadowBlurVal"></span></label>
+            </div>
+            <h3 class="subhead">Widget sizes</h3>
+            <div class="sliders">
+              <label>Clock <input id="scaleClock" type="range" min="60" max="160" /><span id="scaleClockVal"></span></label>
+              <label>Date <input id="scaleDate" type="range" min="60" max="160" /><span id="scaleDateVal"></span></label>
+              <label>Weather <input id="scaleWeather" type="range" min="60" max="160" /><span id="scaleWeatherVal"></span></label>
+              <label>Search <input id="scaleSearch" type="range" min="60" max="160" /><span id="scaleSearchVal"></span></label>
+              <label>Links <input id="scaleLinks" type="range" min="60" max="160" /><span id="scaleLinksVal"></span></label>
+              <label>Greeting <input id="scaleGreeting" type="range" min="60" max="160" /><span id="scaleGreetingVal"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="greeting">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Greeting</span>
+            <span class="accordion-meta" id="metaGreeting">Optional</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label class="check-row"><input id="showGreeting" type="checkbox" /> Show greeting</label>
+            <label>
+              Your name / call name
+              <input id="greetingName" type="text" maxlength="40" placeholder="e.g. Namikaze" />
+            </label>
+            <label>
+              Mode
+              <select id="greetingMode">
+                <option value="auto">Auto (Good morning, ...)</option>
+                <option value="custom">Custom quote</option>
+              </select>
+            </label>
+            <label>
+              Custom quote
+              <input id="customQuote" type="text" maxlength="120" placeholder="Optional custom text" />
+            </label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="layout">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Layout</span>
+            <span class="accordion-meta" id="metaLayout">Widgets & positions</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <div class="toggles">
+              <label><input id="showClock" type="checkbox" /> Clock</label>
+              <label><input id="showDate" type="checkbox" /> Date</label>
+              <label><input id="showWeather" type="checkbox" /> Weather</label>
+              <label><input id="showSearch" type="checkbox" /> Search</label>
+              <label><input id="showLinks" type="checkbox" /> Quick links</label>
+              <label><input id="layoutLocked" type="checkbox" /> Lock positions</label>
+            </div>
+            <p class="help">Unlock to drag widgets. Near center / thirds / other widgets, pink guides snap like Canva.</p>
+            <button id="resetLayoutBtn" class="btn" type="button">Reset positions</button>
+            <label>
+              Clock format
+              <select id="clockFormat">
+                <option value="24">24-hour</option>
+                <option value="12">12-hour</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="weather">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Weather</span>
+            <span class="accordion-meta" id="metaWeather">City & unit</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <div class="row gap">
+              <input id="weatherQuery" type="text" placeholder="City name" />
+              <button id="weatherSearchBtn" class="btn" type="button">Set</button>
+            </div>
+            <p id="weatherStatus" class="help"></p>
+            <label>
+              Unit
+              <select id="weatherUnit">
+                <option value="celsius">Celsius</option>
+                <option value="fahrenheit">Fahrenheit</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="links">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Quick links</span>
+            <span class="accordion-meta" id="metaLinks">0 links</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Only http/https links. Favicons sync automatically. Everything stays local.</p>
+            <div class="row gap">
+              <input id="linkTitle" type="text" placeholder="Label (optional)" />
+              <input id="linkUrl" type="url" placeholder="https://..." />
+              <button id="linkAddBtn" class="btn" type="button">Add</button>
+            </div>
+            <ul id="linkList" class="link-list"></ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <script type="module" src="js/newtab.js"></script>
+</body>
+</html>

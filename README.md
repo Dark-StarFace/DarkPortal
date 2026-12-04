@@ -1,0 +1,111 @@
+# DarkPortal
+
+<p align="center">
+  <img src="icons/icon128.png" alt="DarkPortal" width="72" height="72" />
+</p>
+
+<p align="center">
+  <strong>Dark galaxy New Tab</strong> — local video/image wallpaper, calm widgets, focus mode.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v1.2.0-0D9488?style=for-the-badge" alt="v1.2.0" />
+  <img src="https://img.shields.io/badge/platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
+  <img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
+</p>
+
+<p align="center">
+  Sibling of
+  <a href="https://github.com/Dark-StarFace/darklyra">Darklyra</a>
+  ·
+  <a href="https://github.com/Dark-StarFace/DarkAstra">DarkAstra</a>
+  ·
+  <a href="https://github.com/Dark-StarFace/Darkbinary">Darkbinary</a>
+</p>
+
+Minimal New Tab between Bonjourr and TablissNG: clock, date, weather, search, quick links, quiet hours, and draggable widgets with lock.  
+Runs fully local — no accounts, no analytics, no cloud sync.
+
+---
+
+## Install (Chrome / Edge)
+
+1. Clone or download this repo
+2. Open `chrome://extensions` (or `edge://extensions`)
+3. Enable **Developer mode**
+4. **Load unpacked** → select the folder that contains `manifest.json`
+5. Disable other New Tab extensions so they do not conflict
+
+```bash
+git clone https://github.com/Dark-StarFace/DarkPortal.git
+```
+
+Uploaded wallpapers stay in **this browser’s** IndexedDB. Removing the extension clears them.
+
+---
+
+## How to use
+
+Open **Settings** (gear, bottom-right) → **How to** for the in-app guide. Short version:
+
+| Area | What to do |
+|------|------------|
+| Wallpaper | Upload MP4 / WebM / image · prefer 1080p muted |
+| Cycle | Lock current · Every new tab · Every hour |
+| Layout | Unlock → drag (snap guides) → lock again |
+| Focus | Double-click empty area to hide UI · **F11** for fullscreen · optional minimal clock/date/weather bar |
+| Quiet hours | Dim brightness on a schedule · video keeps playing |
+| Backup | Export / import **settings JSON only** (media stays local) |
+
+**Escape** closes settings / preview, or exits focus mode.
+
+---
+
+## Highlights
+
+- Local video & image wallpapers with pause/resume across tabs  
+- Wallpaper look: brightness, contrast, saturation, blur, overlay  
+- Focus: hide all, or minimal bar in F11  
+- Drag widgets + Canva-like snap · lock by default  
+- Search engine picker · http/https quick links + favicons  
+- Weather via Open-Meteo (no API key)  
+- Quiet hours brightness dim  
+
+---
+
+## Smooth playback tips
+
+- Prefer **1080p / 30fps / muted** exports  
+- Keep blur modest if the tab feels heavy  
+- Prefer **Lock current** for long wallpapers you want to continue  
+
+---
+
+## Layout
+
+```
+DarkPortal/
+  manifest.json      # Chrome MV3
+  newtab.html
+  css/newtab.css
+  js/                # storage, video, layout, weather, UI
+  icons/             # extension icons
+  AGENTS.md          # agent handoff notes
+```
+
+---
+
+## Privacy
+
+Everything stays on your machine: media in IndexedDB, settings in `chrome.storage.local`.  
+Weather/geocoding calls go to Open-Meteo; favicons use Google’s s2 service when you add links.
+
+---
+
+## License
+
+MIT — [LICENSE](LICENSE) · notices — [NOTICE](NOTICE)
+
+Issues and PRs welcome. Keep changes focused; don’t commit personal wallpapers or secrets.
+
+Keluarga brand **Darklyra** · Dark-StarFace.

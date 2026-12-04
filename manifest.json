@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "DarkPortal",
+  "version": "1.2.0",
+  "description": "Dark galaxy new tab portal with video/image wallpaper, draggable layout, quiet hours, and focus modes.",
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://api.open-meteo.com/*",
+    "https://geocoding-api.open-meteo.com/*",
+    "https://www.google.com/s2/favicons*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
