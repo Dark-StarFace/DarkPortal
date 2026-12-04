@@ -64,6 +64,28 @@ async function fetchText(url) {
   return (await res.text()).trim();
 }
 
+function pickReleaseZipUrl(assets) {
+  for (const asset of assets || []) {
+    const name = String(asset.name || "").toLowerCase();
+    const url = String(asset.browser_download_url || "");
+    if (name.startsWith("darkportal-") && name.endsWith(".zip")) return url;
+  }
+  for (const asset of assets || []) {
+    const name = String(asset.name || "").toLowerCase();
+    const url = String(asset.browser_download_url || "");
+    if (name.endsWith(".zip") && !name.includes("source")) return url;
+  }
+  return "";
+}
+
+export function isPackagedReleaseZip(url) {
+  const value = String(url || "");
+  if (!value) return false;
+  if (/\/releases\/download\/[^/]+\/DarkPortal-.*\.zip$/i.test(value)) return true;
+  if (/DarkPortal-\d+\.\d+\.\d+\.zip/i.test(value)) return true;
+  return false;
+}
+
 /**
  * @returns {Promise<{
  *   local: string,
@@ -81,25 +103,8 @@ export async function checkForUpdates() {
     const data = await fetchJson(RELEASES_API);
     const remote = String(data.tag_name || "").replace(/^v/i, "");
     const htmlUrl = data.html_url || RELEASES_PAGE;
-    let zipUrl = "";
-    for (const asset of data.assets || []) {
-      const name = String(asset.name || "").toLowerCase();
-      const url = String(asset.browser_download_url || "");
-      if (name.startsWith("darkportal-") && name.endsWith(".zip")) {
-        zipUrl = url;
-        break;
-      }
-    }
-    if (!zipUrl) {
-      for (const asset of data.assets || []) {
-        const name = String(asset.name || "").toLowerCase();
-        const url = String(asset.browser_download_url || "");
-        if (name.endsWith(".zip") && !name.includes("source")) {
-          zipUrl = url;
-          break;
-        }
-      }
-    }
+    let zipUrl = pickReleaseZipUrl(data.assets);
+    // Prefer packaged asset only for Update now. Source-code archive is last resort for Download ZIP.
     if (!zipUrl && remote) {
       zipUrl = `https://github.com/${GITHUB_REPO}/archive/refs/tags/v${remote}.zip`;
     }
@@ -171,8 +176,10 @@ async function loadInstallDirHandle() {
 
 async function ensureReadWrite(handle) {
   const opts = { mode: "readwrite" };
-  if ((await handle.queryPermission(opts)) === "granted") return true;
-  return (await handle.requestPermission(opts)) === "granted";
+  let state = await handle.queryPermission(opts);
+  if (state === "granted") return true;
+  state = await handle.requestPermission(opts);
+  return state === "granted";
 }
 
 async function pickInstallDir() {
@@ -183,11 +190,13 @@ async function pickInstallDir() {
     id: "darkportal-install",
     mode: "readwrite",
   });
-  // Must contain manifest.json (or we are writing into the wrong place).
   try {
     await handle.getFileHandle("manifest.json");
   } catch {
-    throw new Error("Pick the DarkPortal folder that contains manifest.json");
+    throw new Error("Pick the DarkPortal folder that contains manifest.json (same folder you Load unpacked)");
+  }
+  if (!(await ensureReadWrite(handle))) {
+    throw new Error("Write permission denied for that folder — click Allow when Chrome asks");
   }
   await saveInstallDirHandle(handle);
   return handle;
@@ -195,14 +204,18 @@ async function pickInstallDir() {
 
 async function getInstallDir({ forcePick = false } = {}) {
   if (!forcePick) {
-    const saved = await loadInstallDirHandle();
-    if (saved && (await ensureReadWrite(saved))) {
-      try {
+    try {
+      const saved = await loadInstallDirHandle();
+      if (saved) {
+        if (!(await ensureReadWrite(saved))) {
+          throw new Error("Write permission denied — click Allow, or pick the folder again");
+        }
         await saved.getFileHandle("manifest.json");
         return saved;
-      } catch {
-        // stale / wrong folder
       }
+    } catch (error) {
+      if (error?.message?.includes("permission")) throw error;
+      // stale / wrong folder → fall through to picker
     }
   }
   return pickInstallDir();
@@ -214,11 +227,9 @@ function normalizeZipEntries(files) {
     return Object.fromEntries(names.map((n) => [n, files[n]]));
   }
 
-  const top = new Set(
-    names.map((n) => n.split("/")[0]).filter(Boolean)
-  );
+  const top = new Set(names.map((n) => n.split("/")[0]).filter(Boolean));
   if (top.size !== 1) {
-    throw new Error("ZIP layout not recognized (no root manifest.json)");
+    throw new Error("ZIP layout not recognized (no root manifest.json). Use DarkPortal-x.y.z.zip, not Source code.");
   }
   const prefix = `${[...top][0]}/`;
   const out = {};
@@ -242,39 +253,102 @@ async function writeEntry(dirHandle, relPath, data) {
   }
   const fileHandle = await current.getFileHandle(parts[parts.length - 1], { create: true });
   const writable = await fileHandle.createWritable();
-  await writable.write(data);
-  await writable.close();
+  try {
+    await writable.write(data);
+  } finally {
+    await writable.close();
+  }
+}
+
+async function readTextFile(dirHandle, relPath) {
+  const parts = relPath.split("/").filter(Boolean);
+  let current = dirHandle;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    current = await current.getDirectoryHandle(parts[i]);
+  }
+  const fileHandle = await current.getFileHandle(parts[parts.length - 1]);
+  const file = await fileHandle.getFile();
+  return (await file.text()).trim();
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
  * Download release ZIP, write into the unpacked install folder, reload extension.
- * Requires a user gesture (button click) for the directory picker the first time.
+ * Picks the folder first so the click gesture still counts for the directory picker.
  */
-export async function applyUpdateFromZip(zipUrl, { onStatus } = {}) {
+export async function applyUpdateFromZip(zipUrl, { onStatus, expectedVersion } = {}) {
   if (!zipUrl) throw new Error("No download URL");
+  if (!isPackagedReleaseZip(zipUrl)) {
+    throw new Error("No packaged DarkPortal-*.zip on this release — use Download ZIP / extract manually");
+  }
+
+  // 1) Folder FIRST — keeps user activation for showDirectoryPicker / permission.
+  onStatus?.("Choose the DarkPortal folder (the one with manifest.json)…");
+  const dir = await getInstallDir();
 
   onStatus?.("Downloading update…");
-  const res = await fetch(zipUrl, { cache: "no-store" });
+  const res = await fetch(zipUrl, { cache: "no-store", redirect: "follow" });
   if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
+  const contentType = String(res.headers.get("content-type") || "");
   const buffer = new Uint8Array(await res.arrayBuffer());
+  if (buffer.byteLength < 64) throw new Error("Download empty — try Download ZIP fallback");
+  if (contentType.includes("text/html")) {
+    throw new Error("Download returned a web page, not a ZIP — check GitHub permissions / URL");
+  }
 
   onStatus?.("Unpacking…");
-  const raw = unzipSync(buffer);
+  let raw;
+  try {
+    raw = unzipSync(buffer);
+  } catch {
+    throw new Error("Could not unzip download — file may be corrupt");
+  }
   const files = normalizeZipEntries(raw);
-
-  onStatus?.("Choose DarkPortal install folder…");
-  const dir = await getInstallDir();
 
   onStatus?.("Writing files…");
   const entries = Object.entries(files);
   for (let i = 0; i < entries.length; i += 1) {
     const [path, data] = entries[i];
     await writeEntry(dir, path, data);
-    if (i % 8 === 0) onStatus?.(`Writing files… ${i + 1}/${entries.length}`);
+    if (i === 0 || i % 5 === 0 || i === entries.length - 1) {
+      onStatus?.(`Writing files… ${i + 1}/${entries.length}`);
+    }
   }
 
-  onStatus?.("Reloading extension…");
-  chrome.runtime.reload();
+  let writtenVersion = "";
+  try {
+    writtenVersion = (await readTextFile(dir, "VERSION")).replace(/^v/i, "");
+  } catch {
+    try {
+      const manifestText = await readTextFile(dir, "manifest.json");
+      writtenVersion = String(JSON.parse(manifestText).version || "");
+    } catch {
+      writtenVersion = "";
+    }
+  }
+
+  if (expectedVersion && writtenVersion && writtenVersion !== String(expectedVersion).replace(/^v/i, "")) {
+    throw new Error(`Wrote unexpected version ${writtenVersion} (wanted ${expectedVersion})`);
+  }
+
+  const label = writtenVersion || expectedVersion || "?";
+  onStatus?.(`Installed v${label}. Reloading extension…`);
+  await sleep(600);
+
+  try {
+    chrome.runtime.reload();
+  } catch (error) {
+    throw new Error(
+      `Files written (v${label}), but auto-reload failed. Open chrome://extensions and click Reload. (${error?.message || "reload error"})`
+    );
+  }
+
+  // If reload does not tear down this page, guide the user.
+  await sleep(1500);
+  onStatus?.(`Files written (v${label}). If UI looks unchanged, open chrome://extensions → Reload.`);
 }
 
 export { RELEASES_PAGE, ZIP_MAIN, GITHUB_REPO };

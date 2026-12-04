@@ -20,6 +20,11 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.4.1] — 2026-12-04 · Patch
+
+### Fixed
+- In-app **Update now**: folder pick before download, clearer permission/ZIP errors, version verify before reload
+
 ## [1.4.0] — 2026-12-04 · Minor
 
 ### Added

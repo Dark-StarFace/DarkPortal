@@ -11,7 +11,7 @@ Keluarga brand: Darklyra · DarkAstra · Darkbinary (akun `Dark-StarFace`)
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → folder yang berisi `manifest.json`.  
 Jangan taruh di `C:\Config` (folder rahasia user).
 
-**Versi terkini:** `1.4.0` (`manifest.json` + `VERSION` harus selalu sync).
+**Versi terkini:** `1.4.1` (`manifest.json` + `VERSION` harus selalu sync).
 
 ## Stack file
 - `manifest.json` — MV3, `chrome_url_overrides.newtab`, host perms weather + GitHub downloads
@@ -69,7 +69,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 
 `0.x` = prototype (pre-release di GitHub).  
 Release notes wajib **Added / Changed / Fixed**.  
-Latest published: **v1.4.0** (links grid/sort/ctx, lens, date formats, i18n EN/ID, weather dropdown, watermark). Sebelumnya: 1.3.3 Update now, 1.3.2 scroll, 1.3.1 check updates, 1.3.0 How to.
+Latest published: **v1.4.1** (Update now gesture/permission fix). Sebelumnya: 1.4.0 links/lens/i18n/weather/watermark, 1.3.3 Update now.
 
 ## Settings penting (`defaultSettings` di storage.js)
 tabTitle, locale, searchEngine, focusBehavior, clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, cycleMode/Order, show* + showWatermark, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt

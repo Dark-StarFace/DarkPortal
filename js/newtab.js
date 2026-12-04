@@ -23,6 +23,7 @@ import { createLayoutController } from "./layout.js";
 import {
   applyUpdateFromZip,
   checkForUpdates,
+  isPackagedReleaseZip,
   localVersion,
   shouldSilentCheck,
 } from "./updater.js";
@@ -211,18 +212,30 @@ function showToast(text) {
   }, 1400);
 }
 
-let pendingUpdateUrl = "";
+let pendingZipUrl = "";
+let pendingPageUrl = "";
+let pendingRemoteVersion = "";
 let updateBusy = false;
 
 function setUpdateStatus(text) {
   if (els.updateStatus) els.updateStatus.textContent = text;
 }
 
-function showUpdateActions(url) {
-  pendingUpdateUrl = url || "";
-  const show = Boolean(pendingUpdateUrl);
-  if (els.applyUpdateBtn) els.applyUpdateBtn.hidden = !show;
-  if (els.openUpdateBtn) els.openUpdateBtn.hidden = !show;
+function showUpdateActions({ zipUrl = "", htmlUrl = "", remote = "" } = {}) {
+  pendingZipUrl = isPackagedReleaseZip(zipUrl) ? zipUrl : "";
+  pendingPageUrl = htmlUrl || zipUrl || "";
+  pendingRemoteVersion = remote || "";
+  if (els.applyUpdateBtn) els.applyUpdateBtn.hidden = !pendingZipUrl;
+  if (els.openUpdateBtn) els.openUpdateBtn.hidden = !pendingPageUrl;
+}
+
+function showUpdateToast(text) {
+  els.toast.hidden = false;
+  els.toast.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    els.toast.hidden = true;
+  }, 4200);
 }
 
 async function runUpdateCheck({ silent = false } = {}) {
@@ -239,42 +252,58 @@ async function runUpdateCheck({ silent = false } = {}) {
     setUpdateStatus(label);
 
     if (result.newer) {
-      showUpdateActions(result.zipUrl || result.htmlUrl);
+      showUpdateActions({
+        zipUrl: result.zipUrl,
+        htmlUrl: result.htmlUrl,
+        remote: result.remote,
+      });
+      if (!pendingZipUrl) {
+        setUpdateStatus(`${label} · packaged ZIP missing — use Download ZIP`);
+      }
       showToast(`Update available: v${result.remote}`);
       return result;
     }
 
-    showUpdateActions("");
+    showUpdateActions({});
     if (!silent) showToast(`Up to date (v${result.local})`);
     return result;
   } catch (error) {
     const msg = error?.message || "Update check failed";
     setUpdateStatus(`Current v${localVersion()} · ${msg}`);
-    showUpdateActions("");
+    showUpdateActions({});
     if (!silent) showToast(msg);
     return null;
   }
 }
 
 async function runApplyUpdate() {
-  if (!pendingUpdateUrl || updateBusy) return;
+  if (updateBusy) {
+    showUpdateToast("Update already running…");
+    return;
+  }
+  if (!pendingZipUrl) {
+    setUpdateStatus(`Current v${localVersion()} · No packaged ZIP — use Download ZIP`);
+    showUpdateToast("No packaged ZIP for Update now");
+    return;
+  }
   updateBusy = true;
   if (els.applyUpdateBtn) els.applyUpdateBtn.disabled = true;
   try {
-    await applyUpdateFromZip(pendingUpdateUrl, {
+    await applyUpdateFromZip(pendingZipUrl, {
+      expectedVersion: pendingRemoteVersion,
       onStatus: (text) => {
         setUpdateStatus(text);
-        showToast(text);
+        showUpdateToast(text);
       },
     });
   } catch (error) {
     const msg = error?.message || "Update failed";
     if (error?.name === "AbortError") {
       setUpdateStatus(`Current v${localVersion()} · Folder pick cancelled`);
-      showToast("Update cancelled");
+      showUpdateToast("Update cancelled — pick the Load unpacked folder");
     } else {
       setUpdateStatus(`Current v${localVersion()} · ${msg}`);
-      showToast(msg);
+      showUpdateToast(msg);
     }
   } finally {
     updateBusy = false;
@@ -1205,8 +1234,8 @@ function bindEvents() {
     runApplyUpdate();
   });
   els.openUpdateBtn.addEventListener("click", () => {
-    if (!pendingUpdateUrl) return;
-    window.open(pendingUpdateUrl, "_blank", "noopener,noreferrer");
+    if (!pendingPageUrl) return;
+    window.open(pendingPageUrl, "_blank", "noopener,noreferrer");
   });
 
   els.importInput.addEventListener("change", async () => {
