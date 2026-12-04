@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.2-0D9488?style=for-the-badge" alt="Download v1.3.2" /></a>
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.3-0D9488?style=for-the-badge" alt="Download v1.3.3" /></a>
   <img src="https://img.shields.io/badge/platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
   <img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
 </p>
@@ -74,12 +74,13 @@ Open **Settings** (gear, bottom-right) → **How to** for the in-app guide. Shor
 
 ### Updating an existing install
 
-1. Settings → **Check for updates** (or watch [Releases](https://github.com/Dark-StarFace/DarkPortal/releases))
-2. Download **`DarkPortal-*.zip`** from the release assets (or `git pull`)
-3. Extract / replace the extension folder
-4. `chrome://extensions` → DarkPortal → **Reload**
+From **v1.3.3+**:
 
-Settings and wallpapers stay in the browser (not wiped by Reload).
+1. Settings → General → **Check for updates**
+2. **Update now** → pick your DarkPortal folder once (the one with `manifest.json`)
+3. Extension writes files and reloads by itself
+
+Fallback: **Download ZIP** → extract → Reload. Settings and wallpapers stay in the browser.
 
 ---
 

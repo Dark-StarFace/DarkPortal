@@ -36,7 +36,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - Quiet hours: **dim brightness %**, video tetap play
 - Layout: drag bebas + **Lock positions** (default locked) + snap Canva-like
 - Voice/product name: **DarkPortal** (dark + galaxy portal)
-- Updates: **in-app Check for updates** via GitHub (bukan Chrome Web Store). Bump `manifest.json` + `VERSION` bersama; tag release biar API `/releases/latest` jalan.
+- Updates: **Check for updates** + **Update now** (download ZIP → File System Access tulis folder → `chrome.runtime.reload()`). Bukan Chrome Web Store. Bump `manifest.json` + `VERSION`; upload asset `DarkPortal-*.zip` di release.
 - Versioning (sama keluarga Darklyra): **Major** `X.0.0` = UX/brand besar; **Minor** `X.Y.0` = fitur baru; **Patch** `X.Y.Z` = hotfix. `0.x` = prototype (pre-release). Tiap release notes wajib **Added/Changed/Fixed**. Sumber: `docs/CHANGELOG.md` + `docs/release_notes_v*.md`.
 
 ## Settings penting (`defaultSettings` di storage.js)

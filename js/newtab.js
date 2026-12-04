@@ -19,6 +19,7 @@ import { createVideoEngine } from "./video.js";
 import { geocodeCity, fetchWeather } from "./weather.js";
 import { createLayoutController } from "./layout.js";
 import {
+  applyUpdateFromZip,
   checkForUpdates,
   localVersion,
   shouldSilentCheck,
@@ -49,6 +50,7 @@ const els = {
   exportBtn: $("exportBtn"),
   importInput: $("importInput"),
   checkUpdateBtn: $("checkUpdateBtn"),
+  applyUpdateBtn: $("applyUpdateBtn"),
   openUpdateBtn: $("openUpdateBtn"),
   updateStatus: $("updateStatus"),
   videoUpload: $("videoUpload"),
@@ -170,15 +172,17 @@ function showToast(text) {
 }
 
 let pendingUpdateUrl = "";
+let updateBusy = false;
 
 function setUpdateStatus(text) {
   if (els.updateStatus) els.updateStatus.textContent = text;
 }
 
-function showUpdateDownload(url) {
+function showUpdateActions(url) {
   pendingUpdateUrl = url || "";
-  if (!els.openUpdateBtn) return;
-  els.openUpdateBtn.hidden = !pendingUpdateUrl;
+  const show = Boolean(pendingUpdateUrl);
+  if (els.applyUpdateBtn) els.applyUpdateBtn.hidden = !show;
+  if (els.openUpdateBtn) els.openUpdateBtn.hidden = !show;
 }
 
 async function runUpdateCheck({ silent = false } = {}) {
@@ -195,20 +199,46 @@ async function runUpdateCheck({ silent = false } = {}) {
     setUpdateStatus(label);
 
     if (result.newer) {
-      showUpdateDownload(result.zipUrl || result.htmlUrl);
+      showUpdateActions(result.zipUrl || result.htmlUrl);
       showToast(`Update available: v${result.remote}`);
       return result;
     }
 
-    showUpdateDownload("");
+    showUpdateActions("");
     if (!silent) showToast(`Up to date (v${result.local})`);
     return result;
   } catch (error) {
     const msg = error?.message || "Update check failed";
     setUpdateStatus(`Current v${localVersion()} · ${msg}`);
-    showUpdateDownload("");
+    showUpdateActions("");
     if (!silent) showToast(msg);
     return null;
+  }
+}
+
+async function runApplyUpdate() {
+  if (!pendingUpdateUrl || updateBusy) return;
+  updateBusy = true;
+  if (els.applyUpdateBtn) els.applyUpdateBtn.disabled = true;
+  try {
+    await applyUpdateFromZip(pendingUpdateUrl, {
+      onStatus: (text) => {
+        setUpdateStatus(text);
+        showToast(text);
+      },
+    });
+  } catch (error) {
+    const msg = error?.message || "Update failed";
+    if (error?.name === "AbortError") {
+      setUpdateStatus(`Current v${localVersion()} · Folder pick cancelled`);
+      showToast("Update cancelled");
+    } else {
+      setUpdateStatus(`Current v${localVersion()} · ${msg}`);
+      showToast(msg);
+    }
+  } finally {
+    updateBusy = false;
+    if (els.applyUpdateBtn) els.applyUpdateBtn.disabled = false;
   }
 }
 
@@ -899,6 +929,9 @@ function bindEvents() {
 
   els.checkUpdateBtn.addEventListener("click", () => {
     runUpdateCheck({ silent: false });
+  });
+  els.applyUpdateBtn.addEventListener("click", () => {
+    runApplyUpdate();
   });
   els.openUpdateBtn.addEventListener("click", () => {
     if (!pendingUpdateUrl) return;

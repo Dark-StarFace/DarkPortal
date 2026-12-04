@@ -20,6 +20,15 @@ Update path: Settings → **Check for updates** → download ZIP / `git pull` �
 
 ---
 
+## [1.3.3] — 2026-12-04 · Patch
+
+### Added
+- In-app **Update now**: download ZIP → write into unpacked folder → reload extension
+- Persist install-folder handle for later updates
+
+### Changed
+- Manual Download ZIP kept as fallback
+
 ## [1.3.2] — 2026-12-04 · Patch
 
 ### Fixed

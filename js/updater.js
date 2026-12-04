@@ -1,9 +1,14 @@
+import { unzipSync } from "./vendor/fflate.mjs";
+
 const GITHUB_REPO = "Dark-StarFace/DarkPortal";
 const RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`;
 const VERSION_RAW = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/VERSION`;
 const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`;
 const ZIP_MAIN = `https://github.com/${GITHUB_REPO}/archive/refs/heads/main.zip`;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const HANDLE_DB = "darkportal-fs";
+const HANDLE_STORE = "handles";
+const HANDLE_KEY = "installDir";
 
 export function localVersion() {
   try {
@@ -77,7 +82,6 @@ export async function checkForUpdates() {
     const remote = String(data.tag_name || "").replace(/^v/i, "");
     const htmlUrl = data.html_url || RELEASES_PAGE;
     let zipUrl = "";
-    // Prefer packaged Chrome ZIP (manifest at root), not GitHub source archive.
     for (const asset of data.assets || []) {
       const name = String(asset.name || "").toLowerCase();
       const url = String(asset.browser_download_url || "");
@@ -126,6 +130,151 @@ export async function checkForUpdates() {
 export function shouldSilentCheck(lastCheckAt) {
   const last = Number(lastCheckAt) || 0;
   return Date.now() - last >= CHECK_INTERVAL_MS;
+}
+
+function openHandleDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HANDLE_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(HANDLE_STORE)) {
+        db.createObjectStore(HANDLE_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveInstallDirHandle(handle) {
+  const db = await openHandleDb();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, "readwrite");
+    tx.objectStore(HANDLE_STORE).put(handle, HANDLE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
+
+async function loadInstallDirHandle() {
+  const db = await openHandleDb();
+  const handle = await new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, "readonly");
+    const req = tx.objectStore(HANDLE_STORE).get(HANDLE_KEY);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+  db.close();
+  return handle;
+}
+
+async function ensureReadWrite(handle) {
+  const opts = { mode: "readwrite" };
+  if ((await handle.queryPermission(opts)) === "granted") return true;
+  return (await handle.requestPermission(opts)) === "granted";
+}
+
+async function pickInstallDir() {
+  if (!window.showDirectoryPicker) {
+    throw new Error("This Chrome build cannot pick folders for in-app update");
+  }
+  const handle = await window.showDirectoryPicker({
+    id: "darkportal-install",
+    mode: "readwrite",
+  });
+  // Must contain manifest.json (or we are writing into the wrong place).
+  try {
+    await handle.getFileHandle("manifest.json");
+  } catch {
+    throw new Error("Pick the DarkPortal folder that contains manifest.json");
+  }
+  await saveInstallDirHandle(handle);
+  return handle;
+}
+
+async function getInstallDir({ forcePick = false } = {}) {
+  if (!forcePick) {
+    const saved = await loadInstallDirHandle();
+    if (saved && (await ensureReadWrite(saved))) {
+      try {
+        await saved.getFileHandle("manifest.json");
+        return saved;
+      } catch {
+        // stale / wrong folder
+      }
+    }
+  }
+  return pickInstallDir();
+}
+
+function normalizeZipEntries(files) {
+  const names = Object.keys(files).filter((n) => n && !n.endsWith("/"));
+  if (names.includes("manifest.json")) {
+    return Object.fromEntries(names.map((n) => [n, files[n]]));
+  }
+
+  const top = new Set(
+    names.map((n) => n.split("/")[0]).filter(Boolean)
+  );
+  if (top.size !== 1) {
+    throw new Error("ZIP layout not recognized (no root manifest.json)");
+  }
+  const prefix = `${[...top][0]}/`;
+  const out = {};
+  for (const name of names) {
+    if (!name.startsWith(prefix)) continue;
+    const rel = name.slice(prefix.length);
+    if (!rel || rel.endsWith("/")) continue;
+    out[rel] = files[name];
+  }
+  if (!out["manifest.json"]) {
+    throw new Error("ZIP missing manifest.json after normalize");
+  }
+  return out;
+}
+
+async function writeEntry(dirHandle, relPath, data) {
+  const parts = relPath.split("/").filter(Boolean);
+  let current = dirHandle;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    current = await current.getDirectoryHandle(parts[i], { create: true });
+  }
+  const fileHandle = await current.getFileHandle(parts[parts.length - 1], { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(data);
+  await writable.close();
+}
+
+/**
+ * Download release ZIP, write into the unpacked install folder, reload extension.
+ * Requires a user gesture (button click) for the directory picker the first time.
+ */
+export async function applyUpdateFromZip(zipUrl, { onStatus } = {}) {
+  if (!zipUrl) throw new Error("No download URL");
+
+  onStatus?.("Downloading update…");
+  const res = await fetch(zipUrl, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`);
+  const buffer = new Uint8Array(await res.arrayBuffer());
+
+  onStatus?.("Unpacking…");
+  const raw = unzipSync(buffer);
+  const files = normalizeZipEntries(raw);
+
+  onStatus?.("Choose DarkPortal install folder…");
+  const dir = await getInstallDir();
+
+  onStatus?.("Writing files…");
+  const entries = Object.entries(files);
+  for (let i = 0; i < entries.length; i += 1) {
+    const [path, data] = entries[i];
+    await writeEntry(dir, path, data);
+    if (i % 8 === 0) onStatus?.(`Writing files… ${i + 1}/${entries.length}`);
+  }
+
+  onStatus?.("Reloading extension…");
+  chrome.runtime.reload();
 }
 
 export { RELEASES_PAGE, ZIP_MAIN, GITHUB_REPO };

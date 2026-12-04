@@ -112,7 +112,7 @@
               <li><strong>Focus</strong> — double-click empty space to hide UI. Press F11 for browser fullscreen. With “Minimal bar in fullscreen”, clock / date / weather stay centered at the bottom in F11.</li>
               <li><strong>Quiet hours</strong> — dim wallpaper brightness in a time window; video keeps playing.</li>
               <li><strong>Backup</strong> — Export/Import settings JSON only. Wallpapers stay in this browser’s storage and are not included.</li>
-              <li><strong>Updates</strong> — General → Check for updates. Download DarkPortal-*.zip (not Source code), extract, replace folder, Reload on chrome://extensions. Data stays local.</li>
+              <li><strong>Updates</strong> — General → Check for updates → <em>Update now</em> (pick install folder once). Or Download ZIP as fallback. Data stays local.</li>
               <li><strong>Escape</strong> — closes settings / preview, or exits focus mode.</li>
             </ol>
             <p class="help">Gear button (bottom-right) opens settings anytime.</p>
@@ -157,10 +157,11 @@
             <p class="help">Export/import includes layout & options. Wallpapers stay in this browser and are not included.</p>
             <div class="row gap">
               <button id="checkUpdateBtn" class="btn" type="button">Check for updates</button>
-              <button id="openUpdateBtn" class="btn ghost" type="button" hidden>Open download</button>
+              <button id="applyUpdateBtn" class="btn" type="button" hidden>Update now</button>
+              <button id="openUpdateBtn" class="btn ghost" type="button" hidden>Download ZIP</button>
             </div>
             <p id="updateStatus" class="help">Current version —</p>
-            <p class="help">Free updates via GitHub. Download the DarkPortal-*.zip asset (not “Source code”), extract so manifest.json is in that folder, replace this install, then Reload on chrome://extensions. Settings & wallpapers stay in the browser.</p>
+            <p class="help">In-app update downloads the release ZIP, asks once for your DarkPortal folder (the one with manifest.json), writes files, then reloads. Settings & wallpapers stay in the browser. “Download ZIP” is a manual fallback.</p>
           </div>
         </section>
 

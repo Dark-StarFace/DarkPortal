@@ -30,6 +30,7 @@ $include = @(
   "js",
   "icons"
 )
+# js/ includes vendor/ (fflate) used by in-app updater
 
 foreach ($item in $include) {
   $src = Join-Path $root $item
