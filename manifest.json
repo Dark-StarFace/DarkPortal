@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DarkPortal",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Dark galaxy new tab portal with video/image wallpaper, draggable layout, quiet hours, and focus modes.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"

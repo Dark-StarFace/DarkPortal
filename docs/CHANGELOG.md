@@ -20,6 +20,16 @@ Update path: Settings → **Check for updates** → download ZIP / `git pull` �
 
 ---
 
+## [1.3.2] — 2026-12-04 · Patch
+
+### Fixed
+- Settings panel scroll when accordion sections are open
+- Open settings content no longer clipped at the panel bottom
+
+### Changed
+- Wider settings panel; roomier accordion padding
+- Visible scrollbar gutter in settings
+
 ## [1.3.1] — 2026-12-04 · Patch
 
 ### Added
@@ -29,6 +39,7 @@ Update path: Settings → **Check for updates** → download ZIP / `git pull` �
 
 ### Fixed
 - Host permissions for `api.github.com` and `raw.githubusercontent.com`
+- Chrome-ready release ZIP (manifest at root, forward-slash icon paths)
 
 ---
 
