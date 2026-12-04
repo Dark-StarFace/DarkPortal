@@ -114,6 +114,20 @@ Weather/geocoding calls go to Open-Meteo; favicons use Google’s s2 service whe
 
 ---
 
+## Versioning
+
+Same ladder as Darklyra / DarkAstra / Darkbinary:
+
+| Kind | Example | When |
+|------|---------|------|
+| Major | `1.0.0` | Big UX / branding / breaking flow |
+| Minor | `1.3.0` | New features, same flow |
+| Patch | `1.2.1` | Fixes, copy, small polish |
+
+`0.x` tags are historical prototypes. Full notes: [docs/CHANGELOG.md](docs/CHANGELOG.md) · [Releases](https://github.com/Dark-StarFace/DarkPortal/releases).
+
+---
+
 ## License
 
 MIT — [LICENSE](LICENSE) · notices — [NOTICE](NOTICE)
