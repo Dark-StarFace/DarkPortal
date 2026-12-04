@@ -1,4 +1,5 @@
 # Build a Chrome-ready ZIP with manifest.json at the archive root.
+# Entry paths use forward slashes (Chrome rejects Windows backslash ZIP paths).
 param(
   [string]$OutDir = ""
 )
@@ -45,16 +46,38 @@ $zipName = "DarkPortal-$version.zip"
 $zipPath = Join-Path $OutDir $zipName
 if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
 
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::CreateFromDirectory($staging, $zipPath, [IO.Compression.CompressionLevel]::Optimal, $false)
+
+$zip = [IO.Compression.ZipFile]::Open($zipPath, [IO.Compression.ZipArchiveMode]::Create)
+try {
+  Get-ChildItem -Path $staging -Recurse -File | ForEach-Object {
+    $rel = $_.FullName.Substring($staging.Length).TrimStart("\", "/")
+    $entryName = $rel.Replace("\", "/")
+    [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+      $zip,
+      $_.FullName,
+      $entryName,
+      [IO.Compression.CompressionLevel]::Optimal
+    )
+  }
+} finally {
+  $zip.Dispose()
+}
 
 Remove-Item -Recurse -Force $staging
 
-# Sanity: manifest must be at zip root
-$entries = [IO.Compression.ZipFile]::OpenRead($zipPath).Entries.FullName
-[IO.Compression.ZipFile]::OpenRead($zipPath).Dispose()
-if (-not ($entries -contains "manifest.json")) {
-  throw "Pack failed: manifest.json not at ZIP root. Entries: $($entries -join ', ')"
+$check = [IO.Compression.ZipFile]::OpenRead($zipPath)
+try {
+  $names = $check.Entries | ForEach-Object { $_.FullName }
+  if (-not ($names -contains "manifest.json")) {
+    throw "Pack failed: manifest.json not at ZIP root."
+  }
+  if (-not ($names -contains "icons/icon16.png")) {
+    throw "Pack failed: icons/icon16.png missing or wrong separators. Found: $($names -join ', ')"
+  }
+} finally {
+  $check.Dispose()
 }
 
 Write-Host "Packed $zipPath"
