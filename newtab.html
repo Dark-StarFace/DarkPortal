@@ -52,10 +52,49 @@
         placeholder="Search Google"
         spellcheck="false"
       />
+      <button id="lensBtn" class="lens-btn" type="button" title="Visual search" aria-label="Visual search" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M9 3a1 1 0 0 0-1 1v1H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3h-2V4a1 1 0 0 0-1-1H9zm1 2h4v1h-4V5zm2 4.5A3.5 3.5 0 1 1 8.5 13 3.5 3.5 0 0 1 12 9.5zm0 2A1.5 1.5 0 1 0 13.5 13 1.5 1.5 0 0 0 12 11.5z"/>
+        </svg>
+      </button>
     </form>
 
     <nav id="widget-links" class="widget widget-links links" data-widget="links"></nav>
   </main>
+
+  <a
+    id="watermark"
+    class="watermark"
+    href="https://github.com/Dark-StarFace"
+    target="_blank"
+    rel="noopener noreferrer"
+  >DarkStarFace</a>
+
+  <div id="linkContextMenu" class="ctx-menu" hidden>
+    <button type="button" data-action="edit">Edit</button>
+    <button type="button" data-action="delete" class="danger">Delete</button>
+  </div>
+
+  <div id="linkEditModal" class="preview-modal" hidden>
+    <div class="preview-card link-edit-card">
+      <header class="preview-header">
+        <strong id="linkEditTitle">Edit link</strong>
+        <button id="linkEditClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </header>
+      <label>
+        <span data-i18n="labelOptional">Label (optional)</span>
+        <input id="linkEditLabel" type="text" maxlength="40" />
+      </label>
+      <label>
+        URL
+        <input id="linkEditUrl" type="url" />
+      </label>
+      <div class="preview-actions row gap">
+        <button id="linkEditSave" class="btn" type="button">Save</button>
+        <button id="linkEditCancel" class="btn ghost" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <div id="minimalBar" class="minimal-bar" hidden>
     <span id="minClock" class="minimal-clock">00:00</span>
@@ -127,11 +166,18 @@
           </button>
           <div class="accordion-body" hidden>
             <label>
-              Tab title
+              <span data-i18n="language">Language</span>
+              <select id="locale">
+                <option value="en">English</option>
+                <option value="id">Indonesia</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="tabTitle">Tab title</span>
               <input id="tabTitle" type="text" maxlength="60" placeholder="New Tab" />
             </label>
             <label>
-              Search engine
+              <span data-i18n="searchEngine">Search engine</span>
               <select id="searchEngine">
                 <option value="google">Google</option>
                 <option value="duckduckgo">DuckDuckGo</option>
@@ -140,11 +186,15 @@
               </select>
             </label>
             <label>
-              Focus behavior
+              <span data-i18n="focusBehavior">Focus behavior</span>
               <select id="focusBehavior">
-                <option value="hide">Hide all UI</option>
-                <option value="minimal">Minimal bar in fullscreen</option>
+                <option value="hide" data-i18n="hideAllUi">Hide all UI</option>
+                <option value="minimal" data-i18n="minimalBar">Minimal bar in fullscreen</option>
               </select>
+            </label>
+            <label class="check-row">
+              <input id="showWatermark" type="checkbox" />
+              <span data-i18n="showWatermark">Show DarkStarFace watermark</span>
             </label>
             <p class="help">Minimal bar: outside fullscreen hides UI; in F11 fullscreen shows clock, date, and weather centered at the bottom (no chrome).</p>
             <div class="row gap">
@@ -233,7 +283,7 @@
           </button>
           <div class="accordion-body" hidden>
             <label>
-              Clock font
+              <span data-i18n="clockFont">Widget font</span>
               <select id="clockFont">
                 <option value="sans">Sans</option>
                 <option value="serif">Serif</option>
@@ -243,14 +293,14 @@
               </select>
             </label>
             <label>
-              Text color
+              <span data-i18n="textColor">Text color</span>
               <input id="textColor" type="color" />
             </label>
             <div class="sliders">
               <label>Shadow <input id="textShadowOpacity" type="range" min="0" max="90" /><span id="textShadowOpacityVal"></span></label>
               <label>Shadow blur <input id="textShadowBlur" type="range" min="0" max="40" /><span id="textShadowBlurVal"></span></label>
             </div>
-            <h3 class="subhead">Widget sizes</h3>
+            <h3 class="subhead" data-i18n="widgetSizes">Widget sizes</h3>
             <div class="sliders">
               <label>Clock <input id="scaleClock" type="range" min="60" max="160" /><span id="scaleClockVal"></span></label>
               <label>Date <input id="scaleDate" type="range" min="60" max="160" /><span id="scaleDateVal"></span></label>
@@ -306,10 +356,21 @@
             <p class="help">Unlock to drag widgets. Near center / thirds / other widgets, pink guides snap like Canva.</p>
             <button id="resetLayoutBtn" class="btn" type="button">Reset positions</button>
             <label>
-              Clock format
+              <span data-i18n="clockFormat">Clock format</span>
               <select id="clockFormat">
-                <option value="24">24-hour</option>
-                <option value="12">12-hour</option>
+                <option value="24" data-i18n="hour24">24-hour</option>
+                <option value="12" data-i18n="hour12">12-hour</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="dateFormat">Date format</span>
+              <select id="dateFormat">
+                <option value="long" data-i18n="dateLong">Long (Friday, December 4, 2026)</option>
+                <option value="medium" data-i18n="dateMedium">Medium (Dec 4, 2026)</option>
+                <option value="short" data-i18n="dateShort">Short (12/04/2026)</option>
+                <option value="iso" data-i18n="dateIso">ISO (2026-12-04)</option>
+                <option value="weekday" data-i18n="dateWeekday">Weekday + date (Friday, December 4)</option>
+                <option value="compact" data-i18n="dateCompact">Compact (Fri, Dec 4)</option>
               </select>
             </label>
           </div>
@@ -317,21 +378,25 @@
 
         <section class="accordion" data-section="weather">
           <button class="accordion-head" type="button" aria-expanded="false">
-            <span>Weather</span>
+            <span data-i18n="weather">Weather</span>
             <span class="accordion-meta" id="metaWeather">City & unit</span>
             <span class="chevron">›</span>
           </button>
           <div class="accordion-body" hidden>
             <div class="row gap">
-              <input id="weatherQuery" type="text" placeholder="City name" />
-              <button id="weatherSearchBtn" class="btn" type="button">Set</button>
+              <input id="weatherQuery" type="text" placeholder="City name" data-i18n-placeholder="cityPlaceholder" />
+              <button id="weatherSearchBtn" class="btn" type="button" data-i18n="set">Set</button>
             </div>
+            <label id="weatherPickWrap" hidden>
+              <span data-i18n="pickCity">Pick a match</span>
+              <select id="weatherPick"></select>
+            </label>
             <p id="weatherStatus" class="help"></p>
             <label>
-              Unit
+              <span data-i18n="unit">Unit</span>
               <select id="weatherUnit">
-                <option value="celsius">Celsius</option>
-                <option value="fahrenheit">Fahrenheit</option>
+                <option value="celsius" data-i18n="celsius">Celsius</option>
+                <option value="fahrenheit" data-i18n="fahrenheit">Fahrenheit</option>
               </select>
             </label>
           </div>
@@ -339,16 +404,31 @@
 
         <section class="accordion" data-section="links">
           <button class="accordion-head" type="button" aria-expanded="false">
-            <span>Quick links</span>
+            <span data-i18n="quickLinks">Quick links</span>
             <span class="accordion-meta" id="metaLinks">0 links</span>
             <span class="chevron">›</span>
           </button>
           <div class="accordion-body" hidden>
-            <p class="help">Only http/https links. Favicons sync automatically. Everything stays local.</p>
+            <p class="help" data-i18n="linksHelp">Only http/https links. Favicons sync automatically. Everything stays local.</p>
+            <label>
+              <span data-i18n="sortOrder">Sort order</span>
+              <select id="linksSort">
+                <option value="manual" data-i18n="sortManual">Manual</option>
+                <option value="alpha" data-i18n="sortAlpha">Alphabetical</option>
+                <option value="frequent" data-i18n="sortFrequent">Most used</option>
+              </select>
+            </label>
+            <div class="sliders">
+              <label><span data-i18n="columns">Columns</span> <input id="linksColumns" type="range" min="2" max="10" /><span id="linksColumnsVal"></span></label>
+              <label><span data-i18n="gapX">Gap horizontal</span> <input id="linksGapX" type="range" min="0" max="28" /><span id="linksGapXVal"></span></label>
+              <label><span data-i18n="gapY">Gap vertical</span> <input id="linksGapY" type="range" min="0" max="28" /><span id="linksGapYVal"></span></label>
+              <label><span data-i18n="labelSize">Label size</span> <input id="linksLabelSize" type="range" min="9" max="16" /><span id="linksLabelSizeVal"></span></label>
+            </div>
+            <p class="help" data-i18n="linksLayoutHelp">Grid stays centered. Rows grow automatically from how many links you add.</p>
             <div class="row gap">
-              <input id="linkTitle" type="text" placeholder="Label (optional)" />
+              <input id="linkTitle" type="text" placeholder="Label (optional)" data-i18n-placeholder="labelOptional" />
               <input id="linkUrl" type="url" placeholder="https://..." />
-              <button id="linkAddBtn" class="btn" type="button">Add</button>
+              <button id="linkAddBtn" class="btn" type="button" data-i18n="add">Add</button>
             </div>
             <ul id="linkList" class="link-list"></ul>
           </div>

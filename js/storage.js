@@ -6,23 +6,27 @@ const SETTINGS_KEY = "settings";
 export const SEARCH_ENGINES = {
   google: {
     label: "Google",
-    placeholder: "Search Google",
+    placeholderKey: "searchGoogle",
     url: "https://www.google.com/search?q=%s",
+    lensUrl: "https://lens.google.com/",
   },
   duckduckgo: {
     label: "DuckDuckGo",
-    placeholder: "Search DuckDuckGo",
+    placeholderKey: "searchDuck",
     url: "https://duckduckgo.com/?q=%s",
+    lensUrl: "https://duckduckgo.com/?q=&iax=images&ia=images",
   },
   bing: {
     label: "Bing",
-    placeholder: "Search Bing",
+    placeholderKey: "searchBing",
     url: "https://www.bing.com/search?q=%s",
+    lensUrl: "https://www.bing.com/visualsearch",
   },
   youtube: {
     label: "YouTube",
-    placeholder: "Search YouTube",
+    placeholderKey: "searchYoutube",
     url: "https://www.youtube.com/results?search_query=%s",
+    lensUrl: null,
   },
 };
 
@@ -34,8 +38,18 @@ export const CLOCK_FONTS = {
   rounded: { label: "Rounded", value: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif' },
 };
 
+export const DATE_FORMATS = {
+  long: { weekday: "long", year: "numeric", month: "long", day: "numeric" },
+  medium: { year: "numeric", month: "short", day: "numeric" },
+  short: { year: "numeric", month: "2-digit", day: "2-digit" },
+  weekday: { weekday: "long", month: "long", day: "numeric" },
+  compact: { weekday: "short", month: "short", day: "numeric" },
+  iso: null,
+};
+
 export const defaultSettings = {
   tabTitle: "New Tab",
+  locale: "en",
   cycleMode: "lock",
   cycleOrder: "sequential",
   lockedVideoId: null,
@@ -50,7 +64,9 @@ export const defaultSettings = {
   showSearch: true,
   showLinks: true,
   showGreeting: false,
+  showWatermark: true,
   clockFormat: "24",
+  dateFormat: "long",
   clockFont: "sans",
   searchEngine: "google",
   focusBehavior: "hide",
@@ -60,6 +76,11 @@ export const defaultSettings = {
   weatherLon: null,
   weatherUnit: "celsius",
   links: [],
+  linksSort: "manual",
+  linksColumns: 6,
+  linksGapX: 8,
+  linksGapY: 6,
+  linksLabelSize: 11,
   layoutLocked: true,
   openSettingsSection: "",
   greetingName: "",
@@ -123,12 +144,23 @@ function txDone(tx) {
   });
 }
 
+function normalizeLinks(links) {
+  if (!Array.isArray(links)) return [];
+  return links.map((link) => ({
+    id: link.id || crypto.randomUUID(),
+    title: typeof link.title === "string" ? link.title : "",
+    url: typeof link.url === "string" ? link.url : "",
+    clickCount: Number(link.clickCount) || 0,
+  }));
+}
+
 export async function getSettings() {
   const data = await chrome.storage.local.get(SETTINGS_KEY);
   const raw = data[SETTINGS_KEY] || {};
   return {
     ...defaultSettings,
     ...raw,
+    links: normalizeLinks(raw.links ?? defaultSettings.links),
     positions: { ...defaultSettings.positions, ...(raw.positions || {}) },
     wallpaper: { ...defaultSettings.wallpaper, ...(raw.wallpaper || {}) },
     textStyle: { ...defaultSettings.textStyle, ...(raw.textStyle || {}) },
@@ -148,6 +180,7 @@ export async function saveSettings(patch) {
     scales: { ...current.scales, ...(patch.scales || {}) },
     quietHours: { ...current.quietHours, ...(patch.quietHours || {}) },
   };
+  if ("links" in patch) next.links = normalizeLinks(patch.links);
   await chrome.storage.local.set({ [SETTINGS_KEY]: next });
   return next;
 }
@@ -364,16 +397,59 @@ export function inQuietHours(quiet, date = new Date()) {
   return now >= start || now < end;
 }
 
+export function sortedLinks(links, mode = "manual") {
+  const list = Array.isArray(links) ? links.slice() : [];
+  if (mode === "alpha") {
+    return list.sort((a, b) => {
+      const ta = (a.title || a.url || "").toLocaleLowerCase();
+      const tb = (b.title || b.url || "").toLocaleLowerCase();
+      return ta.localeCompare(tb);
+    });
+  }
+  if (mode === "frequent") {
+    return list.sort((a, b) => (b.clickCount || 0) - (a.clickCount || 0));
+  }
+  return list;
+}
+
+export function formatDateText(date, settings) {
+  const locale = settings.locale === "id" ? "id" : "en";
+  const format = settings.dateFormat || "long";
+  if (format === "iso") {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const opts = DATE_FORMATS[format] || DATE_FORMATS.long;
+  return date.toLocaleDateString(locale, opts);
+}
+
 export function buildGreeting(settings, date = new Date()) {
   if (settings.greetingMode === "custom") {
     return (settings.customQuote || "").trim();
   }
   const hour = date.getHours();
   const name = (settings.greetingName || "").trim();
-  let hello = "Hello";
-  if (hour < 11) hello = "Good morning";
-  else if (hour < 17) hello = "Good afternoon";
-  else if (hour < 21) hello = "Good evening";
-  else hello = "Good night";
+  const locale = settings.locale === "id" ? "id" : "en";
+  const pack = {
+    en: {
+      morning: "Good morning",
+      afternoon: "Good afternoon",
+      evening: "Good evening",
+      night: "Good night",
+    },
+    id: {
+      morning: "Selamat pagi",
+      afternoon: "Selamat siang",
+      evening: "Selamat sore",
+      night: "Selamat malam",
+    },
+  }[locale];
+  let hello = pack.morning;
+  if (hour < 11) hello = pack.morning;
+  else if (hour < 17) hello = pack.afternoon;
+  else if (hour < 21) hello = pack.evening;
+  else hello = pack.night;
   return name ? `${hello}, ${name}` : hello;
 }

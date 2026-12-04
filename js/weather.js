@@ -22,7 +22,11 @@ const WMO = {
   99: "⛈️",
 };
 
-export async function geocodeCity(query) {
+function formatPlace(hit) {
+  return [hit.name, hit.admin1, hit.country_code].filter(Boolean).join(", ");
+}
+
+export async function geocodeCity(query, { count = 8, language = "en" } = {}) {
   const q = String(query || "").trim();
   if (!q) throw new Error("Enter a city name");
 
@@ -30,22 +34,22 @@ export async function geocodeCity(query) {
     "https://geocoding-api.open-meteo.com/v1/search?" +
     new URLSearchParams({
       name: q,
-      count: "1",
-      language: "en",
+      count: String(Math.min(Math.max(count, 1), 10)),
+      language: language === "id" ? "id" : "en",
       format: "json",
     });
 
   const res = await fetch(url);
   if (!res.ok) throw new Error("City lookup failed");
   const data = await res.json();
-  const hit = data?.results?.[0];
-  if (!hit) throw new Error("City not found");
+  const hits = Array.isArray(data?.results) ? data.results : [];
+  if (!hits.length) throw new Error("City not found");
 
-  return {
-    name: [hit.name, hit.admin1, hit.country_code].filter(Boolean).join(", "),
+  return hits.map((hit) => ({
+    name: formatPlace(hit),
     lat: hit.latitude,
     lon: hit.longitude,
-  };
+  }));
 }
 
 export async function fetchWeather({ lat, lon, unit = "celsius" }) {

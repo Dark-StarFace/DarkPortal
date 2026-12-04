@@ -90,8 +90,9 @@ Fallback: **Download ZIP** → extract → Reload. Settings and wallpapers stay 
 - Wallpaper look: brightness, contrast, saturation, blur, overlay  
 - Focus: hide all, or minimal bar in F11  
 - Drag widgets + Canva-like snap · lock by default  
-- Search engine picker · http/https quick links + favicons  
-- Weather via Open-Meteo (no API key)  
+- Search engine picker · visual search (Lens) · http/https quick links (sort, grid, spacing, right-click edit)  
+- Weather via Open-Meteo with city disambiguation dropdown  
+- EN / ID language · date formats · DarkStarFace watermark  
 - Quiet hours brightness dim  
 
 ---

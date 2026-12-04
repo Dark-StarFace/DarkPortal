@@ -14,6 +14,8 @@ import {
   exportableSettings,
   inQuietHours,
   buildGreeting,
+  sortedLinks,
+  formatDateText,
 } from "./storage.js";
 import { createVideoEngine } from "./video.js";
 import { geocodeCity, fetchWeather } from "./weather.js";
@@ -24,6 +26,7 @@ import {
   localVersion,
   shouldSilentCheck,
 } from "./updater.js";
+import { t } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -39,14 +42,27 @@ const els = {
   greeting: $("greeting"),
   searchForm: $("widget-search"),
   searchInput: $("searchInput"),
+  lensBtn: $("lensBtn"),
   links: $("widget-links"),
+  watermark: $("watermark"),
+  linkContextMenu: $("linkContextMenu"),
+  linkEditModal: $("linkEditModal"),
+  linkEditTitle: $("linkEditTitle"),
+  linkEditClose: $("linkEditClose"),
+  linkEditLabel: $("linkEditLabel"),
+  linkEditUrl: $("linkEditUrl"),
+  linkEditSave: $("linkEditSave"),
+  linkEditCancel: $("linkEditCancel"),
   settingsBtn: $("settingsBtn"),
   settings: $("settings"),
   settingsClose: $("settingsClose"),
+  settingsTitle: $("settingsTitle"),
   toast: $("toast"),
+  locale: $("locale"),
   tabTitle: $("tabTitle"),
   searchEngine: $("searchEngine"),
   focusBehavior: $("focusBehavior"),
+  showWatermark: $("showWatermark"),
   exportBtn: $("exportBtn"),
   importInput: $("importInput"),
   checkUpdateBtn: $("checkUpdateBtn"),
@@ -103,10 +119,22 @@ const els = {
   layoutLocked: $("layoutLocked"),
   resetLayoutBtn: $("resetLayoutBtn"),
   clockFormat: $("clockFormat"),
+  dateFormat: $("dateFormat"),
   weatherQuery: $("weatherQuery"),
   weatherSearchBtn: $("weatherSearchBtn"),
+  weatherPickWrap: $("weatherPickWrap"),
+  weatherPick: $("weatherPick"),
   weatherStatus: $("weatherStatus"),
   weatherUnit: $("weatherUnit"),
+  linksSort: $("linksSort"),
+  linksColumns: $("linksColumns"),
+  linksGapX: $("linksGapX"),
+  linksGapY: $("linksGapY"),
+  linksLabelSize: $("linksLabelSize"),
+  linksColumnsVal: $("linksColumnsVal"),
+  linksGapXVal: $("linksGapXVal"),
+  linksGapYVal: $("linksGapYVal"),
+  linksLabelSizeVal: $("linksLabelSizeVal"),
   linkTitle: $("linkTitle"),
   linkUrl: $("linkUrl"),
   linkAddBtn: $("linkAddBtn"),
@@ -144,7 +172,19 @@ let toastTimer = null;
 let focusMode = false;
 let previewObjectUrl = null;
 let previewVideoId = null;
+let weatherCandidates = [];
+let lastWeatherSearchQuery = "";
+let contextLinkId = null;
+let editingLinkId = null;
 const thumbUrls = new Map();
+
+function locale() {
+  return settings?.locale === "id" ? "id" : "en";
+}
+
+function tr(key, vars) {
+  return t(locale(), key, vars);
+}
 
 const engine = createVideoEngine(els.video, {
   imageEl: els.image,
@@ -250,7 +290,7 @@ async function maybeSilentUpdateCheck() {
 function isInteractiveTarget(target) {
   return Boolean(
     target.closest(
-      "a, button, input, select, textarea, label, .settings, .settings-btn, .widget, .preview-modal, .minimal-bar"
+      "a, button, input, select, textarea, label, .settings, .settings-btn, .widget, .preview-modal, .minimal-bar, .ctx-menu, .watermark"
     )
   );
 }
@@ -302,7 +342,42 @@ function applyTabTitle() {
 
 function applySearchEngine() {
   const engineCfg = SEARCH_ENGINES[settings.searchEngine] || SEARCH_ENGINES.google;
-  els.searchInput.placeholder = engineCfg.placeholder;
+  const key = engineCfg.placeholderKey || "searchGoogle";
+  els.searchInput.placeholder = tr(key);
+  const hasLens = Boolean(engineCfg.lensUrl);
+  if (els.lensBtn) {
+    els.lensBtn.hidden = !hasLens;
+    els.lensBtn.title = tr("openLens");
+    els.lensBtn.setAttribute("aria-label", tr("openLens"));
+  }
+}
+
+function applyWatermark() {
+  if (!els.watermark) return;
+  els.watermark.hidden = settings.showWatermark === false;
+}
+
+function applyUiLanguage() {
+  document.documentElement.lang = locale() === "id" ? "id" : "en";
+  if (els.settingsTitle) els.settingsTitle.textContent = tr("settingsTitle");
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (!key) return;
+    el.textContent = tr(key);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (!key) return;
+    el.setAttribute("placeholder", tr(key));
+  });
+  if (els.linkEditTitle) els.linkEditTitle.textContent = tr("editLink");
+  if (els.linkEditSave) els.linkEditSave.textContent = tr("save");
+  if (els.linkEditCancel) els.linkEditCancel.textContent = tr("cancel");
+  const editBtn = els.linkContextMenu?.querySelector('[data-action="edit"]');
+  const delBtn = els.linkContextMenu?.querySelector('[data-action="delete"]');
+  if (editBtn) editBtn.textContent = tr("edit");
+  if (delBtn) delBtn.textContent = tr("delete");
+  applySearchEngine();
 }
 
 function effectiveBrightness() {
@@ -328,7 +403,12 @@ function applyAppearance() {
   const color = settings.textStyle?.color || "#ffffff";
   const opacity = (settings.textStyle?.shadowOpacity ?? 45) / 100;
   const blur = settings.textStyle?.shadowBlur ?? 18;
+  const cols = Math.min(10, Math.max(2, Number(settings.linksColumns) || 6));
+  const gapX = Math.min(28, Math.max(0, Number(settings.linksGapX) ?? 8));
+  const gapY = Math.min(28, Math.max(0, Number(settings.linksGapY) ?? 6));
+  const labelSize = Math.min(16, Math.max(9, Number(settings.linksLabelSize) || 11));
   root.style.setProperty("--clock-font", font.value);
+  root.style.setProperty("--widget-font", font.value);
   root.style.setProperty("--text", color);
   root.style.setProperty("--muted", hexToRgba(color, 0.72));
   root.style.setProperty("--faint", hexToRgba(color, 0.42));
@@ -339,6 +419,10 @@ function applyAppearance() {
   root.style.setProperty("--scale-search", String((settings.scales.search || 100) / 100));
   root.style.setProperty("--scale-links", String((settings.scales.links || 100) / 100));
   root.style.setProperty("--scale-greeting", String((settings.scales.greeting || 100) / 100));
+  root.style.setProperty("--links-cols", String(cols));
+  root.style.setProperty("--links-gap-x", `${gapX}px`);
+  root.style.setProperty("--links-gap-y", `${gapY}px`);
+  root.style.setProperty("--links-label-size", `${labelSize}px`);
 }
 
 function hexToRgba(hex, alpha) {
@@ -355,17 +439,13 @@ function hexToRgba(hex, alpha) {
 
 function updateClock() {
   const now = new Date();
-  const timeText = now.toLocaleTimeString(undefined, {
+  const tag = locale() === "id" ? "id" : "en";
+  const timeText = now.toLocaleTimeString(tag, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: settings.clockFormat === "12",
   });
-  const dateText = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const dateText = formatDateText(now, settings);
   els.clock.textContent = timeText;
   els.date.textContent = dateText;
   els.minClock.textContent = timeText;
@@ -429,8 +509,43 @@ function runSearch(query) {
   window.location.assign(engineCfg.url.replace("%s", encodeURIComponent(q)));
 }
 
+function hideLinkContextMenu() {
+  if (!els.linkContextMenu) return;
+  els.linkContextMenu.hidden = true;
+  contextLinkId = null;
+}
+
+function showLinkContextMenu(event, linkId) {
+  contextLinkId = linkId;
+  const menu = els.linkContextMenu;
+  menu.hidden = false;
+  menu.style.left = "0px";
+  menu.style.top = "0px";
+  const pad = 8;
+  const rect = menu.getBoundingClientRect();
+  let x = event.clientX;
+  let y = event.clientY;
+  if (x + rect.width > window.innerWidth - pad) x = window.innerWidth - rect.width - pad;
+  if (y + rect.height > window.innerHeight - pad) y = window.innerHeight - rect.height - pad;
+  menu.style.left = `${Math.max(pad, x)}px`;
+  menu.style.top = `${Math.max(pad, y)}px`;
+}
+
+function openLinkEditor(link) {
+  editingLinkId = link.id;
+  els.linkEditLabel.value = link.title || "";
+  els.linkEditUrl.value = link.url || "";
+  els.linkEditTitle.textContent = tr("editLink");
+  els.linkEditModal.hidden = false;
+}
+
+function closeLinkEditor() {
+  editingLinkId = null;
+  els.linkEditModal.hidden = true;
+}
+
 function renderLinks() {
-  const links = settings.links || [];
+  const links = sortedLinks(settings.links || [], settings.linksSort || "manual");
   els.links.innerHTML = "";
   for (const link of links) {
     const a = document.createElement("a");
@@ -438,6 +553,7 @@ function renderLinks() {
     a.href = link.url;
     a.rel = "noopener noreferrer";
     a.title = link.title || link.url;
+    a.dataset.linkId = link.id;
 
     const icon = document.createElement("div");
     icon.className = "link-icon";
@@ -451,6 +567,22 @@ function renderLinks() {
     const label = document.createElement("div");
     label.className = "link-label";
     label.textContent = link.title || safeHost(link.url);
+
+    a.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const next = (settings.links || []).map((item) =>
+        item.id === link.id
+          ? { ...item, clickCount: (item.clickCount || 0) + 1 }
+          : item
+      );
+      settings = await saveSettings({ links: next });
+      window.location.assign(link.url);
+    });
+
+    a.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      showLinkContextMenu(event, link.id);
+    });
 
     a.append(icon, label);
     els.links.appendChild(a);
@@ -638,10 +770,11 @@ async function renderVideoList() {
 
 function renderLinkList() {
   els.linkList.innerHTML = "";
-  const links = settings.links || [];
+  const manual = (settings.linksSort || "manual") === "manual";
+  const links = sortedLinks(settings.links || [], settings.linksSort || "manual");
   if (!links.length) {
     const empty = document.createElement("li");
-    empty.innerHTML = `<div class="item-meta"><strong>No links yet</strong><span>Add your frequent sites</span></div>`;
+    empty.innerHTML = `<div class="item-meta"><strong>${escapeHtml(tr("noLinks"))}</strong><span>${escapeHtml(tr("addFrequent"))}</span></div>`;
     els.linkList.appendChild(empty);
     updateSectionMetas();
     return;
@@ -651,7 +784,8 @@ function renderLinkList() {
     const li = document.createElement("li");
     const meta = document.createElement("div");
     meta.className = "item-meta";
-    meta.innerHTML = `<strong>${escapeHtml(link.title || safeHost(link.url))}</strong><span>${escapeHtml(link.url)}</span>`;
+    const clicks = link.clickCount ? ` · ${link.clickCount}` : "";
+    meta.innerHTML = `<strong>${escapeHtml(link.title || safeHost(link.url))}</strong><span>${escapeHtml(link.url)}${clicks}</span>`;
 
     const actions = document.createElement("div");
     actions.className = "item-actions";
@@ -660,11 +794,13 @@ function renderLinkList() {
     upBtn.type = "button";
     upBtn.className = "mini-btn";
     upBtn.textContent = "↑";
-    upBtn.disabled = index === 0;
+    upBtn.disabled = !manual || index === 0;
     upBtn.addEventListener("click", async () => {
-      const next = settings.links.slice();
-      [next[index - 1], next[index]] = [next[index], next[index - 1]];
-      settings = await saveSettings({ links: next });
+      const source = settings.links.slice();
+      const from = source.findIndex((l) => l.id === link.id);
+      if (from <= 0) return;
+      [source[from - 1], source[from]] = [source[from], source[from - 1]];
+      settings = await saveSettings({ links: source });
       renderLinks();
       renderLinkList();
     });
@@ -673,27 +809,36 @@ function renderLinkList() {
     downBtn.type = "button";
     downBtn.className = "mini-btn";
     downBtn.textContent = "↓";
-    downBtn.disabled = index === links.length - 1;
+    downBtn.disabled = !manual || index === links.length - 1;
     downBtn.addEventListener("click", async () => {
-      const next = settings.links.slice();
-      [next[index + 1], next[index]] = [next[index], next[index + 1]];
-      settings = await saveSettings({ links: next });
+      const source = settings.links.slice();
+      const from = source.findIndex((l) => l.id === link.id);
+      if (from < 0 || from >= source.length - 1) return;
+      [source[from + 1], source[from]] = [source[from], source[from + 1]];
+      settings = await saveSettings({ links: source });
       renderLinks();
       renderLinkList();
     });
 
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "mini-btn";
+    editBtn.textContent = tr("edit");
+    editBtn.addEventListener("click", () => openLinkEditor(link));
+
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "mini-btn danger";
-    delBtn.textContent = "Delete";
+    delBtn.textContent = tr("delete");
     delBtn.addEventListener("click", async () => {
       const next = settings.links.filter((l) => l.id !== link.id);
       settings = await saveSettings({ links: next });
       renderLinks();
       renderLinkList();
+      showToast(tr("linkDeleted"));
     });
 
-    actions.append(upBtn, downBtn, delBtn);
+    actions.append(upBtn, downBtn, editBtn, delBtn);
     li.append(meta, actions);
     els.linkList.appendChild(li);
   });
@@ -733,12 +878,24 @@ function syncAppearanceForm() {
   els.scaleSearchVal.textContent = `${settings.scales.search}%`;
   els.scaleLinksVal.textContent = `${settings.scales.links}%`;
   els.scaleGreetingVal.textContent = `${settings.scales.greeting}%`;
+  if (els.linksColumns) {
+    els.linksColumns.value = settings.linksColumns ?? 6;
+    els.linksGapX.value = settings.linksGapX ?? 8;
+    els.linksGapY.value = settings.linksGapY ?? 6;
+    els.linksLabelSize.value = settings.linksLabelSize ?? 11;
+    els.linksColumnsVal.textContent = String(settings.linksColumns ?? 6);
+    els.linksGapXVal.textContent = `${settings.linksGapX ?? 8}px`;
+    els.linksGapYVal.textContent = `${settings.linksGapY ?? 6}px`;
+    els.linksLabelSizeVal.textContent = `${settings.linksLabelSize ?? 11}px`;
+  }
 }
 
 function syncSettingsForm() {
+  if (els.locale) els.locale.value = settings.locale || "en";
   els.tabTitle.value = settings.tabTitle || "New Tab";
   els.searchEngine.value = settings.searchEngine || "google";
   els.focusBehavior.value = settings.focusBehavior || "hide";
+  if (els.showWatermark) els.showWatermark.checked = settings.showWatermark !== false;
   els.cycleMode.value = settings.cycleMode;
   els.cycleOrder.value = settings.cycleOrder;
   els.showClock.checked = settings.showClock;
@@ -749,11 +906,13 @@ function syncSettingsForm() {
   els.showGreeting.checked = settings.showGreeting;
   els.layoutLocked.checked = settings.layoutLocked;
   els.clockFormat.value = settings.clockFormat;
+  if (els.dateFormat) els.dateFormat.value = settings.dateFormat || "long";
+  if (els.linksSort) els.linksSort.value = settings.linksSort || "manual";
   els.weatherUnit.value = settings.weatherUnit;
   els.weatherQuery.value = settings.weatherQuery || settings.weatherName || "";
   els.weatherStatus.textContent = settings.weatherName
-    ? `Using: ${settings.weatherName}`
-    : "No city set yet";
+    ? tr("usingCity", { name: settings.weatherName })
+    : tr("noCity");
   els.greetingName.value = settings.greetingName || "";
   els.greetingMode.value = settings.greetingMode || "auto";
   els.customQuote.value = settings.customQuote || "";
@@ -764,6 +923,8 @@ function syncSettingsForm() {
   els.quietDimVal.textContent = `${settings.quietHours.dimPercent || 35}%`;
   syncWallpaperForm();
   syncAppearanceForm();
+  applyUiLanguage();
+  applyWatermark();
   updateSectionMetas();
 }
 
@@ -776,9 +937,9 @@ async function refreshWeather() {
   els.widgets.weather.hidden = false;
   if (settings.weatherLat == null || settings.weatherLon == null) {
     els.weatherIcon.textContent = "📍";
-    els.weatherTemp.textContent = "Set city";
+    els.weatherTemp.textContent = tr("setCity");
     els.weatherPlace.textContent = "";
-    els.minWeather.textContent = "Set city";
+    els.minWeather.textContent = tr("setCity");
     return;
   }
 
@@ -794,9 +955,9 @@ async function refreshWeather() {
     els.minWeather.textContent = `${data.icon} ${Math.round(data.temp)}${data.unitLabel}`;
   } catch {
     els.weatherIcon.textContent = "⚠️";
-    els.weatherTemp.textContent = "Weather unavailable";
+    els.weatherTemp.textContent = tr("weatherUnavailable");
     els.weatherPlace.textContent = "";
-    els.minWeather.textContent = "Weather unavailable";
+    els.minWeather.textContent = tr("weatherUnavailable");
   }
 }
 
@@ -821,6 +982,8 @@ async function patchSettings(partial) {
   applyWallpaperLook();
   applyAppearance();
   applyLayoutVisibility();
+  applyWatermark();
+  if ("locale" in partial) applyUiLanguage();
   layout.applyPositions(settings);
   layout.applyLockState(settings);
   updateClock();
@@ -830,7 +993,40 @@ async function patchSettings(partial) {
   if ("showWeather" in partial || "weatherUnit" in partial || "weatherLat" in partial) {
     await refreshWeather();
   }
+  if ("linksSort" in partial || "linksColumns" in partial || "linksGapX" in partial || "linksGapY" in partial || "linksLabelSize" in partial) {
+    renderLinkList();
+  }
   return settings;
+}
+
+async function applyWeatherPlace(place, query) {
+  settings = await saveSettings({
+    weatherQuery: query,
+    weatherName: place.name,
+    weatherLat: place.lat,
+    weatherLon: place.lon,
+  });
+  weatherCandidates = [];
+  lastWeatherSearchQuery = "";
+  if (els.weatherPickWrap) els.weatherPickWrap.hidden = true;
+  syncSettingsForm();
+  await refreshWeather();
+  showToast(tr("weatherSet"));
+}
+
+function fillWeatherPick(places) {
+  weatherCandidates = places;
+  els.weatherPick.innerHTML = "";
+  places.forEach((place, index) => {
+    const opt = document.createElement("option");
+    opt.value = String(index);
+    opt.textContent = place.name;
+    els.weatherPick.appendChild(opt);
+  });
+  els.weatherPickWrap.hidden = places.length <= 1;
+  if (places.length > 1) {
+    els.weatherStatus.textContent = tr("pickCity");
+  }
 }
 
 async function patchNested(group, key, value) {
@@ -863,6 +1059,14 @@ function bindEvents() {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (!els.linkEditModal.hidden) {
+        closeLinkEditor();
+        return;
+      }
+      if (!els.linkContextMenu.hidden) {
+        hideLinkContextMenu();
+        return;
+      }
       if (!els.previewModal.hidden) {
         closePreview();
         return;
@@ -875,9 +1079,66 @@ function bindEvents() {
     }
   });
 
+  document.addEventListener("click", (event) => {
+    if (!els.linkContextMenu.hidden && !event.target.closest("#linkContextMenu")) {
+      hideLinkContextMenu();
+    }
+  });
+
   els.searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
     runSearch(els.searchInput.value);
+  });
+
+  els.lensBtn?.addEventListener("click", () => {
+    const engineCfg = SEARCH_ENGINES[settings.searchEngine] || SEARCH_ENGINES.google;
+    if (!engineCfg.lensUrl) return;
+    window.open(engineCfg.lensUrl, "_blank", "noopener,noreferrer");
+  });
+
+  els.linkContextMenu?.addEventListener("click", async (event) => {
+    const btn = event.target.closest("button[data-action]");
+    if (!btn || !contextLinkId) return;
+    const action = btn.dataset.action;
+    const link = (settings.links || []).find((l) => l.id === contextLinkId);
+    hideLinkContextMenu();
+    if (!link) return;
+    if (action === "edit") {
+      openLinkEditor(link);
+      return;
+    }
+    if (action === "delete") {
+      settings = await saveSettings({
+        links: settings.links.filter((l) => l.id !== link.id),
+      });
+      renderLinks();
+      renderLinkList();
+      showToast(tr("linkDeleted"));
+    }
+  });
+
+  els.linkEditClose?.addEventListener("click", closeLinkEditor);
+  els.linkEditCancel?.addEventListener("click", closeLinkEditor);
+  els.linkEditModal?.addEventListener("click", (event) => {
+    if (event.target === els.linkEditModal) closeLinkEditor();
+  });
+  els.linkEditSave?.addEventListener("click", async () => {
+    if (!editingLinkId) return;
+    const url = normalizeUrl(els.linkEditUrl.value);
+    if (!url) {
+      showToast(tr("onlyHttp"));
+      return;
+    }
+    const title = els.linkEditLabel.value.trim();
+    settings = await saveSettings({
+      links: settings.links.map((l) =>
+        l.id === editingLinkId ? { ...l, title, url } : l
+      ),
+    });
+    closeLinkEditor();
+    renderLinks();
+    renderLinkList();
+    showToast(tr("linkUpdated"));
   });
 
   els.settingsBtn.addEventListener("click", openSettings);
@@ -901,6 +1162,13 @@ function bindEvents() {
     showToast("Locked this wallpaper");
   });
 
+  els.locale?.addEventListener("change", async () => {
+    await patchSettings({ locale: els.locale.value });
+    syncSettingsForm();
+    renderLinkList();
+    await refreshWeather();
+    showToast(els.locale.value === "id" ? "Bahasa: Indonesia" : "Language: English");
+  });
   els.tabTitle.addEventListener("change", async () => {
     await patchSettings({ tabTitle: els.tabTitle.value.trim() || "New Tab" });
     showToast("Tab title saved");
@@ -913,6 +1181,9 @@ function bindEvents() {
     await patchSettings({ focusBehavior: els.focusBehavior.value });
     syncFocusPresentation();
     showToast("Focus behavior saved");
+  });
+  els.showWatermark?.addEventListener("change", async () => {
+    await patchSettings({ showWatermark: els.showWatermark.checked });
   });
 
   els.exportBtn.addEventListener("click", () => {
@@ -1003,12 +1274,37 @@ function bindEvents() {
   els.clockFormat.addEventListener("change", async () => {
     await patchSettings({ clockFormat: els.clockFormat.value });
   });
+  els.dateFormat?.addEventListener("change", async () => {
+    await patchSettings({ dateFormat: els.dateFormat.value });
+  });
   els.weatherUnit.addEventListener("change", async () => {
     await patchSettings({ weatherUnit: els.weatherUnit.value });
   });
   els.clockFont.addEventListener("change", async () => {
     await patchSettings({ clockFont: els.clockFont.value });
   });
+  els.linksSort?.addEventListener("change", async () => {
+    await patchSettings({ linksSort: els.linksSort.value });
+  });
+
+  for (const [id, key, suffix] of [
+    ["linksColumns", "linksColumns", ""],
+    ["linksGapX", "linksGapX", "px"],
+    ["linksGapY", "linksGapY", "px"],
+    ["linksLabelSize", "linksLabelSize", "px"],
+  ]) {
+    if (!els[id]) continue;
+    els[id].addEventListener("input", () => {
+      const value = Number(els[id].value);
+      settings = { ...settings, [key]: value };
+      els[`${id}Val`].textContent = suffix ? `${value}${suffix}` : String(value);
+      applyAppearance();
+    });
+    els[id].addEventListener("change", async () => {
+      await patchSettings({ [key]: Number(els[id].value) });
+      syncAppearanceForm();
+    });
+  }
   els.greetingMode.addEventListener("change", async () => {
     await patchSettings({ greetingMode: els.greetingMode.value });
   });
@@ -1146,37 +1442,65 @@ function bindEvents() {
 
   els.weatherSearchBtn.addEventListener("click", async () => {
     try {
-      const place = await geocodeCity(els.weatherQuery.value);
-      settings = await saveSettings({
-        weatherQuery: els.weatherQuery.value.trim(),
-        weatherName: place.name,
-        weatherLat: place.lat,
-        weatherLon: place.lon,
+      const query = els.weatherQuery.value.trim();
+      if (
+        !els.weatherPickWrap.hidden &&
+        weatherCandidates.length &&
+        query === lastWeatherSearchQuery
+      ) {
+        const place = weatherCandidates[Number(els.weatherPick.value)];
+        if (place) {
+          await applyWeatherPlace(place, query);
+          return;
+        }
+      }
+      const places = await geocodeCity(query, {
+        count: 8,
+        language: locale(),
       });
-      syncSettingsForm();
-      await refreshWeather();
-      showToast("Weather location set");
+      lastWeatherSearchQuery = query;
+      fillWeatherPick(places);
+      if (places.length === 1) {
+        await applyWeatherPlace(places[0], query);
+      }
     } catch (error) {
-      els.weatherStatus.textContent = error.message || "Failed";
-      showToast(error.message || "City lookup failed");
+      weatherCandidates = [];
+      lastWeatherSearchQuery = "";
+      els.weatherPickWrap.hidden = true;
+      const msg = error.message || tr("cityLookupFailed");
+      els.weatherStatus.textContent = msg === "Enter a city name"
+        ? tr("enterCity")
+        : msg === "City not found"
+          ? tr("cityNotFound")
+          : tr("cityLookupFailed");
+      showToast(els.weatherStatus.textContent);
     }
+  });
+
+  els.weatherPick?.addEventListener("change", async () => {
+    const place = weatherCandidates[Number(els.weatherPick.value)];
+    if (!place) return;
+    await applyWeatherPlace(place, els.weatherQuery.value.trim());
   });
 
   els.linkAddBtn.addEventListener("click", async () => {
     const url = normalizeUrl(els.linkUrl.value);
     if (!url) {
-      showToast("Only http/https URLs allowed");
+      showToast(tr("onlyHttp"));
       return;
     }
     const title = els.linkTitle.value.trim();
     settings = await saveSettings({
-      links: [...(settings.links || []), { id: crypto.randomUUID(), title, url }],
+      links: [
+        ...(settings.links || []),
+        { id: crypto.randomUUID(), title, url, clickCount: 0 },
+      ],
     });
     els.linkTitle.value = "";
     els.linkUrl.value = "";
     renderLinks();
     renderLinkList();
-    showToast("Link added");
+    showToast(tr("linkAdded"));
   });
 }
 
@@ -1187,6 +1511,8 @@ async function init() {
   applyWallpaperLook();
   applyAppearance();
   applyLayoutVisibility();
+  applyWatermark();
+  applyUiLanguage();
   layout.applyPositions(settings);
   layout.applyLockState(settings);
   updateClock();

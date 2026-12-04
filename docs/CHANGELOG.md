@@ -16,9 +16,21 @@ Prototype builds use `0.x` (marked pre-release). Product line starts at **1.0.0*
 
 Each GitHub Release lists **Added** / **Changed** / **Fixed** so you can see updates vs hotfixes at a glance.
 
-Update path: Settings → **Check for updates** → download ZIP / `git pull` → Reload extension. Settings & wallpapers stay in the browser.
+Update path: Settings → **Check for updates** → **Update now** (or Download ZIP). Settings & wallpapers stay in the browser.
 
 ---
+
+## [1.4.0] — 2026-12-04 · Minor
+
+### Added
+- Quick links sort (manual / A–Z / most used), columns, gap X/Y, label size, right-click Edit/Delete
+- Search visual-search button (Lens / Bing Visual / DDG Images by engine)
+- Date format presets + EN/ID language
+- Weather location dropdown for ambiguous cities
+- DarkStarFace watermark (hideable) + widget font across UI text
+
+### Changed
+- Tighter default quick-link spacing; “Clock font” → Widget font
 
 ## [1.3.3] — 2026-12-04 · Patch
 
