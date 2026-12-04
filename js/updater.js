@@ -340,10 +340,6 @@ async function readTextFile(dirHandle, relPath) {
   return (await file.text()).trim();
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 /**
  * Download release ZIP, write into the unpacked install folder, reload extension.
  * Manual Update now: picks folder first (user gesture).
@@ -399,6 +395,21 @@ export async function applyUpdateFromZip(
     onStatus?.("No digest on release — skipping integrity check");
   }
 
+  // Confirm this folder is the one Chrome actually loaded (avoids writing to IDM extract / copies).
+  const running = localVersion();
+  try {
+    const folderManifest = JSON.parse(await readTextFile(dir, "manifest.json"));
+    const folderVer = String(folderManifest.version || "").replace(/^v/i, "");
+    if (folderVer && folderVer !== running) {
+      throw new Error(
+        `Wrong folder: disk is v${folderVer} but running extension is v${running}. Pick the exact Load unpacked folder.`
+      );
+    }
+  } catch (error) {
+    if (String(error?.message || "").startsWith("Wrong folder")) throw error;
+    throw new Error("Selected folder has no readable manifest.json");
+  }
+
   onStatus?.("Unpacking…");
   let raw;
   try {
@@ -408,14 +419,46 @@ export async function applyUpdateFromZip(
   }
   const files = normalizeZipEntries(raw);
 
-  onStatus?.("Writing files…");
-  const entries = Object.entries(files);
-  for (let i = 0; i < entries.length; i += 1) {
-    const [path, data] = entries[i];
+  // Writing manifest.json / newtab.html mid-loop can make Chrome reload the extension
+  // (new tab opens) and abort the rest of the write — leave those for last.
+  const DEFER = new Set([
+    "manifest.json",
+    "VERSION",
+    "newtab.html",
+    "js/newtab.js",
+    "js/updater.js",
+  ]);
+  const early = [];
+  const late = [];
+  for (const [path, data] of Object.entries(files)) {
+    if (DEFER.has(path)) late.push([path, data]);
+    else early.push([path, data]);
+  }
+  late.sort(([a], [b]) => {
+    const rank = (p) => {
+      if (p === "js/updater.js") return 0;
+      if (p === "js/newtab.js") return 1;
+      if (p === "newtab.html") return 2;
+      if (p === "VERSION") return 3;
+      if (p === "manifest.json") return 4;
+      return 5;
+    };
+    return rank(a) - rank(b);
+  });
+
+  const total = early.length + late.length;
+  onStatus?.(`Writing files… 0/${total} (keep this tab open)`);
+
+  let done = 0;
+  for (const [path, data] of early) {
     await writeEntry(dir, path, data);
-    if (i === 0 || i % 5 === 0 || i === entries.length - 1) {
-      onStatus?.(`Writing files… ${i + 1}/${entries.length}`);
-    }
+    done += 1;
+  }
+  onStatus?.(`Writing files… ${done}/${total}`);
+
+  for (const [path, data] of late) {
+    await writeEntry(dir, path, data);
+    done += 1;
   }
 
   let writtenVersion = "";
@@ -430,24 +473,37 @@ export async function applyUpdateFromZip(
     }
   }
 
-  if (expectedVersion && writtenVersion && writtenVersion !== String(expectedVersion).replace(/^v/i, "")) {
-    throw new Error(`Wrote unexpected version ${writtenVersion} (wanted ${expectedVersion})`);
+  const wantVer = String(expectedVersion || "").replace(/^v/i, "");
+  if (wantVer && writtenVersion && writtenVersion !== wantVer) {
+    throw new Error(`Wrote unexpected version ${writtenVersion} (wanted ${wantVer})`);
   }
 
-  const label = writtenVersion || expectedVersion || "?";
-  onStatus?.(`Installed v${label}. Reloading extension…`);
-  await sleep(600);
+  const label = writtenVersion || wantVer || "?";
+  onStatus?.(`Installed v${label}. Reloading…`);
 
+  // Persist marker so the next boot can confirm success or explain a wrong-folder miss.
+  try {
+    const data = await chrome.storage.local.get("settings");
+    const cur = data.settings || {};
+    await chrome.storage.local.set({
+      settings: {
+        ...cur,
+        lastUpdateApplyAt: Date.now(),
+        lastUpdateApplyTarget: label,
+      },
+    });
+  } catch {
+    // non-fatal
+  }
+
+  // Reload immediately — no long sleep (keeps the page alive until reload is queued).
   try {
     chrome.runtime.reload();
   } catch (error) {
     throw new Error(
-      `Files written (v${label}), but auto-reload failed. Open chrome://extensions and click Reload. (${error?.message || "reload error"})`
+      `Files written (v${label}). Open chrome://extensions and click Reload. (${error?.message || "reload error"})`
     );
   }
-
-  await sleep(1500);
-  onStatus?.(`Files written (v${label}). If UI looks unchanged, open chrome://extensions → Reload.`);
 }
 
 export { RELEASES_PAGE, ZIP_MAIN, GITHUB_REPO };

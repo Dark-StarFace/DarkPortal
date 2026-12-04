@@ -398,8 +398,31 @@ async function runApplyUpdate({ allowPick = true, fromAuto = false, requireDiges
 
 async function maybeSilentUpdateCheck() {
   const mode = settings?.autoUpdate || "check";
+  // Avoid update thrash right after an apply (reload opens a fresh new tab).
+  const appliedAt = Number(settings?.lastUpdateApplyAt) || 0;
+  if (appliedAt && Date.now() - appliedAt < 10 * 60 * 1000) return;
   if (!shouldSilentCheck(settings?.lastUpdateCheckAt, mode)) return;
   await runUpdateCheck({ silent: true, allowAutoInstall: mode === "install" });
+}
+
+async function noteUpdateApplyResult() {
+  const target = String(settings?.lastUpdateApplyTarget || "").replace(/^v/i, "");
+  if (!target) return;
+  const local = localVersion();
+  const appliedAt = Number(settings?.lastUpdateApplyAt) || 0;
+  const recent = appliedAt && Date.now() - appliedAt < 5 * 60 * 1000;
+  if (local === target) {
+    showUpdateToast(`Updated to v${local}`);
+    setUpdateStatus(`Current v${local} · update OK`);
+    settings = await saveSettings({ lastUpdateApplyTarget: "", lastUpdateApplyAt: 0 });
+    return;
+  }
+  if (recent) {
+    setUpdateStatus(
+      `Current v${local} · wrote v${target} but this load is still old — wrong folder or click Reload on chrome://extensions`
+    );
+    showUpdateToast("Update files missed this install folder — check folder / Reload");
+  }
 }
 
 function isInteractiveTarget(target) {
@@ -1668,6 +1691,7 @@ async function init() {
   await refreshWeather();
   await renderVideoList();
   renderLinkList();
+  await noteUpdateApplyResult().catch(() => {});
   maybeSilentUpdateCheck().catch(() => {});
 }
 

@@ -20,6 +20,11 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.4.4] — 2026-12-05 · Patch
+
+### Fixed
+- In-app update: write critical files last + folder version check so Chrome does not open new tabs mid-write / miss the real install folder
+
 ## [1.4.3] — 2026-12-05 · Patch
 
 ### Fixed
