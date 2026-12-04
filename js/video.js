@@ -222,12 +222,14 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
     }
 
     ready = true;
-    if (!document.hidden) {
+    if (!document.hidden && !prefersReducedMotion()) {
       try {
         await videoEl.play();
       } catch {
         // muted autoplay should work
       }
+    } else if (prefersReducedMotion()) {
+      videoEl.pause();
     }
 
     onChange?.({ id, name: record.name, kind: "video" });
@@ -285,9 +287,17 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
     return boot();
   }
 
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
+    }
+  }
+
   function handleVisibility() {
     if (currentKind !== "video") return;
-    if (document.hidden) {
+    if (document.hidden || prefersReducedMotion()) {
       if (ready) {
         videoEl.pause();
         persistPlayback().catch(() => {});

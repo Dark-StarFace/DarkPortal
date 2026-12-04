@@ -146,14 +146,29 @@ function txDone(tx) {
   });
 }
 
+export const MEDIA_MAX_COUNT = 30;
+export const MEDIA_MAX_FILE_BYTES = 400 * 1024 * 1024;
+
 function normalizeLinks(links) {
   if (!Array.isArray(links)) return [];
-  return links.map((link) => ({
-    id: link.id || crypto.randomUUID(),
-    title: typeof link.title === "string" ? link.title : "",
-    url: typeof link.url === "string" ? link.url : "",
-    clickCount: Number(link.clickCount) || 0,
-  }));
+  const out = [];
+  for (const link of links) {
+    const url = normalizeUrl(link?.url);
+    if (!url) continue;
+    out.push({
+      id: link?.id || crypto.randomUUID(),
+      title: typeof link?.title === "string" ? link.title : "",
+      url,
+      clickCount: Number(link?.clickCount) || 0,
+    });
+  }
+  return out;
+}
+
+/** Count how many raw link entries would be dropped by http(s) validation. */
+export function countDroppedLinks(rawLinks) {
+  if (!Array.isArray(rawLinks)) return 0;
+  return Math.max(0, rawLinks.length - normalizeLinks(rawLinks).length);
 }
 
 export async function getSettings() {
@@ -298,6 +313,13 @@ export async function addMedia(file) {
   const isVideo = file.type.startsWith("video/") || /\.(mp4|webm|mov|mkv)$/i.test(file.name);
   const isImage = file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
   if (!isVideo && !isImage) throw new Error("Pick a video or image file");
+  if (file.size > MEDIA_MAX_FILE_BYTES) {
+    throw new Error("File too large (max 400 MB)");
+  }
+  const existing = await listVideos();
+  if (existing.length >= MEDIA_MAX_COUNT) {
+    throw new Error(`Library full (max ${MEDIA_MAX_COUNT} items)`);
+  }
 
   const kind = isVideo ? "video" : "image";
   let thumbBlob = null;

@@ -62,7 +62,7 @@ const STRINGS = {
     autoUpdateCheck: "Check only (notify)",
     autoUpdateInstall: "Auto install when possible",
     autoUpdateHelp:
-      "Check only is default. Auto install needs one successful Update now (folder + Allow) first; then new tabs can install quietly.",
+      "Check only is default. Auto install needs Update now once (folder + Allow), a release SHA-256, then a 5s Esc-cancellable countdown on new tabs.",
     clockFont: "Widget font",
     textColor: "Text color",
     widgetSizes: "Widget sizes",
@@ -164,7 +164,7 @@ const STRINGS = {
     autoUpdateCheck: "Cek saja (beri tahu)",
     autoUpdateInstall: "Pasang otomatis jika bisa",
     autoUpdateHelp:
-      "Default: cek saja. Pasang otomatis perlu Update now sekali (folder + Allow); setelah itu tab baru bisa memasang diam-diam.",
+      "Default: cek saja. Pasang otomatis perlu Update now sekali (folder + Allow), SHA-256 release, lalu countdown 5 dtk (Esc batal).",
     clockFont: "Font widget",
     textColor: "Warna teks",
     widgetSizes: "Ukuran widget",

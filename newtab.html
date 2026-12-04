@@ -108,7 +108,7 @@
     </svg>
   </button>
 
-  <div id="toast" class="toast" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
   <div id="previewModal" class="preview-modal" hidden>
     <div class="preview-card">
@@ -213,7 +213,7 @@
                 <option value="install" data-i18n="autoUpdateInstall">Auto install when possible</option>
               </select>
             </label>
-            <p class="help" data-i18n="autoUpdateHelp">Check only is default. Auto install needs one successful Update now (folder + Allow) first; then new tabs can install quietly.</p>
+            <p class="help" data-i18n="autoUpdateHelp">Check only is default. Auto install needs Update now once (folder + Allow), a release SHA-256, then a 5s Esc-cancellable countdown on new tabs.</p>
             <div class="row gap">
               <button id="checkUpdateBtn" class="btn" type="button" data-i18n="checkUpdates">Check for updates</button>
               <button id="applyUpdateBtn" class="btn" type="button" hidden data-i18n="updateNow">Update now</button>

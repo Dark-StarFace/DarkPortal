@@ -20,6 +20,12 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.4.3] — 2026-12-05 · Patch
+
+### Fixed
+- Hardening: link import validation, ZIP path guards, SHA-256 update verify, safer auto-install countdown
+- Perf/a11y: quieter wallpaper look updates, media caps, toast live region, reduced-motion pause
+
 ## [1.4.2] — 2026-12-04 · Patch
 
 ### Added

@@ -16,6 +16,7 @@ import {
   buildGreeting,
   sortedLinks,
   formatDateText,
+  countDroppedLinks,
 } from "./storage.js";
 import { createVideoEngine } from "./video.js";
 import { geocodeCity, fetchWeather } from "./weather.js";
@@ -25,6 +26,7 @@ import {
   checkForUpdates,
   isPackagedReleaseZip,
   localVersion,
+  parseSha256Digest,
   shouldSilentCheck,
   tryGetGrantedInstallDir,
 } from "./updater.js";
@@ -217,18 +219,54 @@ function showToast(text) {
 let pendingZipUrl = "";
 let pendingPageUrl = "";
 let pendingRemoteVersion = "";
+let pendingZipDigest = "";
+let pendingUpdateSource = "";
 let updateBusy = false;
+let autoInstallCancel = false;
+let autoInstallCounting = false;
+let lastQuietActive = null;
 
 function setUpdateStatus(text) {
   if (els.updateStatus) els.updateStatus.textContent = text;
 }
 
-function showUpdateActions({ zipUrl = "", htmlUrl = "", remote = "" } = {}) {
+function showUpdateActions({ zipUrl = "", htmlUrl = "", remote = "", zipDigest = "", source = "" } = {}) {
   pendingZipUrl = isPackagedReleaseZip(zipUrl) ? zipUrl : "";
   pendingPageUrl = htmlUrl || zipUrl || "";
   pendingRemoteVersion = remote || "";
+  pendingZipDigest = zipDigest || "";
+  pendingUpdateSource = source || "";
   if (els.applyUpdateBtn) els.applyUpdateBtn.hidden = !pendingZipUrl;
   if (els.openUpdateBtn) els.openUpdateBtn.hidden = !pendingPageUrl;
+}
+
+function cancelAutoInstallCountdown() {
+  autoInstallCancel = true;
+}
+
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function countdownAutoInstall(remoteLabel) {
+  autoInstallCancel = false;
+  autoInstallCounting = true;
+  try {
+    for (let sec = 5; sec >= 1; sec -= 1) {
+      if (autoInstallCancel) {
+        throw Object.assign(new Error("Auto-install cancelled"), { name: "AbortError" });
+      }
+      const msg = `Auto-install v${remoteLabel} in ${sec}s — press Esc to cancel`;
+      setUpdateStatus(msg);
+      showUpdateToast(msg);
+      await sleepMs(1000);
+    }
+    if (autoInstallCancel) {
+      throw Object.assign(new Error("Auto-install cancelled"), { name: "AbortError" });
+    }
+  } finally {
+    autoInstallCounting = false;
+  }
 }
 
 function showUpdateToast(text) {
@@ -258,6 +296,8 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
         zipUrl: result.zipUrl,
         htmlUrl: result.htmlUrl,
         remote: result.remote,
+        zipDigest: result.zipDigest || "",
+        source: result.source || "",
       });
       if (!pendingZipUrl) {
         setUpdateStatus(`${label} · packaged ZIP missing — use Download ZIP`);
@@ -266,12 +306,28 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
       }
 
       const mode = settings.autoUpdate || "check";
-      if (allowAutoInstall && mode === "install" && pendingZipUrl) {
+      const canAuto =
+        allowAutoInstall &&
+        mode === "install" &&
+        pendingZipUrl &&
+        result.source === "release" &&
+        Boolean(parseSha256Digest(result.zipDigest || ""));
+
+      if (canAuto) {
         const granted = await tryGetGrantedInstallDir();
         if (granted) {
-          showUpdateToast(`Auto-updating to v${result.remote}…`);
-          setUpdateStatus(`${label} · Auto-installing…`);
-          await runApplyUpdate({ allowPick: false, fromAuto: true });
+          try {
+            await countdownAutoInstall(result.remote);
+            setUpdateStatus(`${label} · Auto-installing…`);
+            await runApplyUpdate({ allowPick: false, fromAuto: true, requireDigest: true });
+          } catch (error) {
+            if (error?.name === "AbortError") {
+              setUpdateStatus(`${label} · Auto-install cancelled`);
+              showUpdateToast("Auto-install cancelled");
+            } else {
+              throw error;
+            }
+          }
           return result;
         }
         setUpdateStatus(`${label} · Auto-install needs Update now once (folder permission)`);
@@ -279,6 +335,9 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
         return result;
       }
 
+      if (allowAutoInstall && mode === "install" && !parseSha256Digest(result.zipDigest || "")) {
+        setUpdateStatus(`${label} · No SHA-256 on release — use Update now`);
+      }
       showUpdateToast(`Update available: v${result.remote}`);
       return result;
     }
@@ -295,7 +354,7 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
   }
 }
 
-async function runApplyUpdate({ allowPick = true, fromAuto = false } = {}) {
+async function runApplyUpdate({ allowPick = true, fromAuto = false, requireDigest = false } = {}) {
   if (updateBusy) {
     if (!fromAuto) showUpdateToast("Update already running…");
     return;
@@ -310,6 +369,8 @@ async function runApplyUpdate({ allowPick = true, fromAuto = false } = {}) {
   try {
     await applyUpdateFromZip(pendingZipUrl, {
       expectedVersion: pendingRemoteVersion,
+      expectedDigest: pendingZipDigest,
+      requireDigest: requireDigest || fromAuto,
       allowPick,
       onStatus: (text) => {
         setUpdateStatus(text);
@@ -320,7 +381,11 @@ async function runApplyUpdate({ allowPick = true, fromAuto = false } = {}) {
     const msg = error?.message || "Update failed";
     if (error?.name === "AbortError") {
       setUpdateStatus(`Current v${localVersion()} · Folder pick cancelled`);
-      showUpdateToast("Update cancelled — pick the Load unpacked folder");
+      showUpdateToast(
+        fromAuto
+          ? "Auto-install cancelled"
+          : "Update cancelled — pick the Load unpacked folder"
+      );
     } else {
       setUpdateStatus(`Current v${localVersion()} · ${msg}`);
       showUpdateToast(msg);
@@ -501,7 +566,11 @@ function updateClock() {
   els.minClock.textContent = timeText;
   els.minDate.textContent = dateText;
   els.greeting.textContent = buildGreeting(settings, now);
-  applyWallpaperLook();
+  const quiet = inQuietHours(settings.quietHours);
+  if (quiet !== lastQuietActive) {
+    lastQuietActive = quiet;
+    applyWallpaperLook();
+  }
 }
 
 function applyLayoutVisibility() {
@@ -1110,6 +1179,10 @@ function bindEvents() {
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      if (autoInstallCounting) {
+        cancelAutoInstallCountdown();
+        return;
+      }
       if (!els.linkEditModal.hidden) {
         closeLinkEditor();
         return;
@@ -1284,6 +1357,7 @@ function bindEvents() {
         lastVideoTime,
         ...safe
       } = imported;
+      const droppedLinks = countDroppedLinks(safe.links);
       settings = await saveSettings({
         ...safe,
         lastVideoId: settings.lastVideoId,
@@ -1293,6 +1367,7 @@ function bindEvents() {
       applyTabTitle();
       applySearchEngine();
       applyWallpaperLook();
+      lastQuietActive = inQuietHours(settings.quietHours);
       applyAppearance();
       applyLayoutVisibility();
       layout.applyPositions(settings);
@@ -1300,7 +1375,11 @@ function bindEvents() {
       syncSettingsForm();
       renderLinks();
       await refreshWeather();
-      showToast("Settings imported");
+      if (droppedLinks > 0) {
+        showToast(`Settings imported · ${droppedLinks} unsafe link(s) removed`);
+      } else {
+        showToast("Settings imported");
+      }
     } catch {
       showToast("Import failed");
     }
@@ -1569,6 +1648,7 @@ async function init() {
   settings = await getSettings();
   applyTabTitle();
   applySearchEngine();
+  lastQuietActive = inQuietHours(settings.quietHours);
   applyWallpaperLook();
   applyAppearance();
   applyLayoutVisibility();

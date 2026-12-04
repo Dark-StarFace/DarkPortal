@@ -6,6 +6,7 @@ const VERSION_RAW = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/VERSI
 const RELEASES_PAGE = `https://github.com/${GITHUB_REPO}/releases`;
 const ZIP_MAIN = `https://github.com/${GITHUB_REPO}/archive/refs/heads/main.zip`;
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const CHECK_INTERVAL_INSTALL_MS = 6 * 60 * 60 * 1000;
 const HANDLE_DB = "darkportal-fs";
 const HANDLE_STORE = "handles";
 const HANDLE_KEY = "installDir";
@@ -64,18 +65,21 @@ async function fetchText(url) {
   return (await res.text()).trim();
 }
 
-function pickReleaseZipUrl(assets) {
+function pickReleaseZipAsset(assets) {
+  const prefer = [];
+  const fallback = [];
   for (const asset of assets || []) {
     const name = String(asset.name || "").toLowerCase();
     const url = String(asset.browser_download_url || "");
-    if (name.startsWith("darkportal-") && name.endsWith(".zip")) return url;
+    const digest = String(asset.digest || "");
+    if (!url) continue;
+    if (name.startsWith("darkportal-") && name.endsWith(".zip")) {
+      prefer.push({ url, digest });
+    } else if (name.endsWith(".zip") && !name.includes("source")) {
+      fallback.push({ url, digest });
+    }
   }
-  for (const asset of assets || []) {
-    const name = String(asset.name || "").toLowerCase();
-    const url = String(asset.browser_download_url || "");
-    if (name.endsWith(".zip") && !name.includes("source")) return url;
-  }
-  return "";
+  return prefer[0] || fallback[0] || { url: "", digest: "" };
 }
 
 export function isPackagedReleaseZip(url) {
@@ -86,6 +90,16 @@ export function isPackagedReleaseZip(url) {
   return false;
 }
 
+export function parseSha256Digest(digest) {
+  const m = String(digest || "").trim().match(/^sha256:([a-f0-9]{64})$/i);
+  return m ? m[1].toLowerCase() : "";
+}
+
+async function sha256Hex(bytes) {
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * @returns {Promise<{
  *   local: string,
@@ -93,6 +107,7 @@ export function isPackagedReleaseZip(url) {
  *   newer: boolean,
  *   htmlUrl: string,
  *   zipUrl: string,
+ *   zipDigest: string,
  *   source: "release"|"branch",
  * }>}
  */
@@ -103,18 +118,24 @@ export async function checkForUpdates() {
     const data = await fetchJson(RELEASES_API);
     const remote = String(data.tag_name || "").replace(/^v/i, "");
     const htmlUrl = data.html_url || RELEASES_PAGE;
-    let zipUrl = pickReleaseZipUrl(data.assets);
-    // Prefer packaged asset only for Update now. Source-code archive is last resort for Download ZIP.
+    const asset = pickReleaseZipAsset(data.assets);
+    let zipUrl = asset.url;
+    let zipDigest = asset.digest || "";
     if (!zipUrl && remote) {
       zipUrl = `https://github.com/${GITHUB_REPO}/archive/refs/tags/v${remote}.zip`;
+      zipDigest = "";
     }
-    if (!zipUrl) zipUrl = ZIP_MAIN;
+    if (!zipUrl) {
+      zipUrl = ZIP_MAIN;
+      zipDigest = "";
+    }
     return {
       local,
       remote,
       newer: isNewer(remote, local),
       htmlUrl,
       zipUrl,
+      zipDigest,
       source: "release",
     };
   } catch (error) {
@@ -128,11 +149,10 @@ export async function checkForUpdates() {
     newer: isNewer(remote, local),
     htmlUrl: RELEASES_PAGE,
     zipUrl: ZIP_MAIN,
+    zipDigest: "",
     source: "branch",
   };
 }
-
-const CHECK_INTERVAL_INSTALL_MS = 6 * 60 * 60 * 1000;
 
 export function shouldSilentCheck(lastCheckAt, autoUpdate = "check") {
   const mode = autoUpdate || "check";
@@ -239,7 +259,6 @@ async function getInstallDir({ forcePick = false, allowPick = true } = {}) {
     } catch (error) {
       if (!allowPick) throw error;
       if (error?.message?.includes("permission")) throw error;
-      // stale / wrong folder → fall through to picker
     }
   }
   if (!allowPick) {
@@ -248,23 +267,43 @@ async function getInstallDir({ forcePick = false, allowPick = true } = {}) {
   return pickInstallDir();
 }
 
+export function isSafeZipPath(relPath) {
+  const n = String(relPath || "").replace(/\\/g, "/");
+  if (!n || n.endsWith("/")) return false;
+  if (n.startsWith("/") || /^[a-zA-Z]:/.test(n)) return false;
+  const parts = n.split("/");
+  if (parts.some((p) => !p || p === "." || p === "..")) return false;
+  return true;
+}
+
 function normalizeZipEntries(files) {
   const names = Object.keys(files).filter((n) => n && !n.endsWith("/"));
+  let mapped;
   if (names.includes("manifest.json")) {
-    return Object.fromEntries(names.map((n) => [n, files[n]]));
+    mapped = Object.fromEntries(names.map((n) => [n, files[n]]));
+  } else {
+    const top = new Set(names.map((n) => n.replace(/\\/g, "/").split("/")[0]).filter(Boolean));
+    if (top.size !== 1) {
+      throw new Error("ZIP layout not recognized (no root manifest.json). Use DarkPortal-x.y.z.zip, not Source code.");
+    }
+    const prefix = `${[...top][0]}/`;
+    mapped = {};
+    for (const name of names) {
+      const norm = name.replace(/\\/g, "/");
+      if (!norm.startsWith(prefix)) continue;
+      const rel = norm.slice(prefix.length);
+      if (!rel || rel.endsWith("/")) continue;
+      mapped[rel] = files[name];
+    }
   }
 
-  const top = new Set(names.map((n) => n.split("/")[0]).filter(Boolean));
-  if (top.size !== 1) {
-    throw new Error("ZIP layout not recognized (no root manifest.json). Use DarkPortal-x.y.z.zip, not Source code.");
-  }
-  const prefix = `${[...top][0]}/`;
   const out = {};
-  for (const name of names) {
-    if (!name.startsWith(prefix)) continue;
-    const rel = name.slice(prefix.length);
-    if (!rel || rel.endsWith("/")) continue;
-    out[rel] = files[name];
+  for (const [rel, data] of Object.entries(mapped)) {
+    const path = rel.replace(/\\/g, "/");
+    if (!isSafeZipPath(path)) {
+      throw new Error(`ZIP contains unsafe path: ${path}`);
+    }
+    out[path] = data;
   }
   if (!out["manifest.json"]) {
     throw new Error("ZIP missing manifest.json after normalize");
@@ -273,6 +312,9 @@ function normalizeZipEntries(files) {
 }
 
 async function writeEntry(dirHandle, relPath, data) {
+  if (!isSafeZipPath(relPath)) {
+    throw new Error(`Refusing unsafe path: ${relPath}`);
+  }
   const parts = relPath.split("/").filter(Boolean);
   let current = dirHandle;
   for (let i = 0; i < parts.length - 1; i += 1) {
@@ -306,17 +348,28 @@ function sleep(ms) {
  * Download release ZIP, write into the unpacked install folder, reload extension.
  * Manual Update now: picks folder first (user gesture).
  * Auto-install: allowPick=false — only uses a previously granted folder handle.
+ * When expectedDigest is set, SHA-256 must match (required for auto-install).
  */
 export async function applyUpdateFromZip(
   zipUrl,
-  { onStatus, expectedVersion, allowPick = true } = {}
+  {
+    onStatus,
+    expectedVersion,
+    expectedDigest = "",
+    allowPick = true,
+    requireDigest = false,
+  } = {}
 ) {
   if (!zipUrl) throw new Error("No download URL");
   if (!isPackagedReleaseZip(zipUrl)) {
     throw new Error("No packaged DarkPortal-*.zip on this release — use Download ZIP / extract manually");
   }
 
-  // Folder first when picking is allowed (keeps user activation for the picker).
+  const wantHash = parseSha256Digest(expectedDigest);
+  if (requireDigest && !wantHash) {
+    throw new Error("Auto-install requires a GitHub SHA-256 digest — use Update now");
+  }
+
   if (allowPick) {
     onStatus?.("Choose the DarkPortal folder (the one with manifest.json)…");
   } else {
@@ -332,6 +385,18 @@ export async function applyUpdateFromZip(
   if (buffer.byteLength < 64) throw new Error("Download empty — try Download ZIP fallback");
   if (contentType.includes("text/html")) {
     throw new Error("Download returned a web page, not a ZIP — check GitHub permissions / URL");
+  }
+
+  if (wantHash) {
+    onStatus?.("Verifying SHA-256…");
+    const got = await sha256Hex(buffer);
+    if (got !== wantHash) {
+      throw new Error("ZIP integrity check failed (SHA-256 mismatch)");
+    }
+  } else if (!allowPick) {
+    throw new Error("Missing release digest — auto-install blocked");
+  } else {
+    onStatus?.("No digest on release — skipping integrity check");
   }
 
   onStatus?.("Unpacking…");
@@ -381,7 +446,6 @@ export async function applyUpdateFromZip(
     );
   }
 
-  // If reload does not tear down this page, guide the user.
   await sleep(1500);
   onStatus?.(`Files written (v${label}). If UI looks unchanged, open chrome://extensions → Reload.`);
 }

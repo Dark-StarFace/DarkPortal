@@ -911,3 +911,17 @@ select {
   .row.gap { flex-direction: column; align-items: stretch; }
   .sliders label { grid-template-columns: 72px 1fr 36px; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .link-item,
+  .settings-btn,
+  .watermark {
+    transition: none !important;
+  }
+  .wallpaper-stage {
+    filter:
+      brightness(var(--wp-brightness))
+      contrast(var(--wp-contrast))
+      saturate(var(--wp-saturate));
+  }
+}
