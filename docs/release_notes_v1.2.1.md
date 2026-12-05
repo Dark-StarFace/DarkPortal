@@ -1,11 +1,14 @@
-# DarkPortal v1.2.1 · Patch
+# 🩹 DarkPortal v1.2.1 · Patch
 
-Focus / layout hotfixes.
+> Focus & layout hotfixes for fullscreen polish.
 
-### Changed
-- Focus **minimal bar**: clock / date / weather only (search removed)
-- Minimal bar chrome removed (no glass panel / border) — text only, centered bottom
+### 🔄 Changed
+- 🎯 Focus **minimal bar**: clock / date / weather only (no search)
+- ✨ Minimal bar = text only, centered bottom (no glass chrome)
 
-### Fixed
-- F11 browser fullscreen detection (Fullscreen API alone was not enough)
-- Search & quick links stay horizontally centered when scale ≠ 100% (`translate` + `scale`)
+### 🔧 Fixed
+- 🖥️ F11 browser fullscreen detection (Fullscreen API alone wasn’t enough)
+- 📐 Search & quick links stay centered when scale ≠ 100%
+
+### 📦 Install
+**`DarkPortal-1.2.1.zip`**

@@ -4,21 +4,27 @@ All notable changes to DarkPortal are documented here.
 
 ## Versioning policy
 
-Same ladder as Darklyra / DarkAstra / Darkbinary:
+`MAJOR.FEATURE.PATCH` — ship fewer feature tags, patch freely:
 
 | Kind | Example | When |
 |------|---------|------|
-| **Major** | `1.0.0` | Big UX / branding / breaking flow |
-| **Minor** | `1.3.0` | New features, same overall flow |
-| **Patch** | `1.2.1` | Hotfixes, copy, small polish |
+| **Feature** (`1.x.0`) | `1.5.0` | Batch of **≥ 3** user-facing features (hold 1–2 until the batch is ready) |
+| **Patch** (`1.4.x`) | `1.4.6` | Hotfixes / small polish — release anytime, as often as needed |
+| **Breaking** (`x.0.0`) | `2.0.0` | Rare: brand / UX break that resets compatibility |
 
-Prototype builds use `0.x` (marked pre-release). Product line starts at **1.0.0**.
+Do **not** bump the middle digit (or publish a feature GitHub release) for every single feature. Local Reload is enough while the feature queue fills. Patches stay cheap.
 
-Each GitHub Release lists **Added** / **Changed** / **Fixed** so you can see updates vs hotfixes at a glance.
+Each GitHub Release lists **Added** / **Changed** / **Fixed**.
 
 Update path: Settings → **Check for updates** → **Update now** (or Download ZIP). Settings & wallpapers stay in the browser.
 
 ---
+
+## [1.4.6] — 2026-12-05 · Patch
+
+### Fixed
+- Gmail (and other Google apps) favicon: official gstatic icon + faviconV2 (no more generic Google “G”)
+- Quick links no longer “vanish” after add: fresh-list save, storage sync across tabs, letter fallback if icon fails
 
 ## [1.4.5] — 2026-12-05 · Patch
 

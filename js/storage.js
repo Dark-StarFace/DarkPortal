@@ -479,24 +479,61 @@ export function siteDisplayName(url) {
   }
 }
 
-/** Primary favicon: DuckDuckGo (correct for Gmail & other Google apps). */
-export function faviconUrl(url) {
+/**
+ * Official icons for apps where Google s2 returns the wrong brand
+ * (e.g. mail.google.com → Google “G” instead of Gmail). All on gstatic.
+ */
+const SITE_ICONS = {
+  "mail.google.com": "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico",
+  "gmail.com": "https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico",
+  "drive.google.com": "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png",
+  "docs.google.com": "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico",
+  "sheets.google.com": "https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico",
+  "slides.google.com": "https://ssl.gstatic.com/docs/presentations/images/favicon5.ico",
+  "photos.google.com": "https://ssl.gstatic.com/images/branding/product/1x/photos_48dp.png",
+  "translate.google.com": "https://ssl.gstatic.com/translate/favicon.ico",
+  "classroom.google.com": "https://ssl.gstatic.com/classroom/favicon.ico",
+};
+
+/** Canonical page URL for favicon lookup (gmail.com → mail.google.com). */
+function faviconLookupUrl(url) {
   try {
-    const host = new URL(url).hostname;
-    return `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`;
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+    if (host === "gmail.com" || host === "mail.google.com") {
+      return "https://mail.google.com/";
+    }
+    return `${parsed.origin}/`;
   } catch {
-    return "";
+    return String(url || "");
   }
 }
 
-/** Fallback if DuckDuckGo fails — full origin helps subdomain apps. */
-export function faviconUrlFallback(url) {
+/**
+ * Ordered favicon candidates. Prefer known brand icons, then gstatic V2
+ * (correct for Gmail), then Google s2 as last resort.
+ */
+export function faviconCandidates(url) {
+  const out = [];
+  const push = (src) => {
+    if (src && !out.includes(src)) out.push(src);
+  };
   try {
-    const origin = new URL(url).origin;
-    return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(origin)}&sz=64`;
+    const host = hostFromUrl(url);
+    push(SITE_ICONS[host]);
+    const lookup = faviconLookupUrl(url);
+    push(
+      `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(lookup)}&size=64`
+    );
+    push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`);
   } catch {
-    return "";
+    /* ignore */
   }
+  return out;
+}
+
+export function faviconUrl(url) {
+  return faviconCandidates(url)[0] || "";
 }
 
 export function normalizeUrl(raw) {

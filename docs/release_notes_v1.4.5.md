@@ -1,8 +1,13 @@
-# DarkPortal 1.4.5
+# ✨ DarkPortal v1.4.5 · Patch
 
-### Changed
-- Quick links: empty label uses the site brand name (Gmail, YouTube, …) instead of the raw host/URL
-- Watermark text: **by DarkStarFace**
+> Friendlier link labels + a cleaner watermark signature.
 
-### Fixed
-- Favicons for Google apps (e.g. Gmail showing the Google “G”) via DuckDuckGo icons + Google s2 fallback
+### 🔄 Changed
+- 🏷️ Quick links: empty label → **site brand name** (Gmail, YouTube, …) instead of raw host/URL
+- ✍️ Watermark: **by DarkStarFace**
+
+### 🔧 Fixed
+- 🖼️ Favicon path for Google apps (first pass) — refined further in **v1.4.6**
+
+### 📦 Install
+**`DarkPortal-1.4.5.zip`** → extract → Reload same folder. Prefer **latest** for Gmail icon polish.

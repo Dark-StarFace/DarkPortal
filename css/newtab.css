@@ -347,6 +347,15 @@ body.layout-unlocked .widget.dragging {
   object-fit: contain;
 }
 
+.link-icon-letter {
+  font-family: var(--widget-font);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  user-select: none;
+}
+
 .link-label {
   max-width: var(--links-cell);
   font-family: var(--widget-font);

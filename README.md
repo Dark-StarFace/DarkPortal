@@ -1,22 +1,24 @@
 # DarkPortal
 
 <p align="center">
-  <img src="icons/icon128.png" alt="DarkPortal" width="72" height="72" />
+  <img src="icons/icon128.png" alt="DarkPortal" width="88" height="88" />
 </p>
 
 <p align="center">
-  <strong>Dark galaxy New Tab</strong> — local video/image wallpaper, calm widgets, focus mode.
+  <strong>🌌 Dark galaxy New Tab</strong><br/>
+  Local video &amp; image wallpaper · calm widgets · focus mode
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/badge/download-v1.3.3-0D9488?style=for-the-badge" alt="Download v1.3.3" /></a>
-  <img src="https://img.shields.io/badge/platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
-  <img src="https://img.shields.io/badge/license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><img src="https://img.shields.io/github/v/release/Dark-StarFace/DarkPortal?style=for-the-badge&color=0D9488&label=%F0%9F%93%A6%20download" alt="Latest release" /></a>
+  <img src="https://img.shields.io/badge/%F0%9F%9A%80%20platform-Chrome%20MV3-1E293B?style=for-the-badge" alt="Chrome MV3" />
+  <img src="https://img.shields.io/badge/%F0%9F%93%9C%20license-MIT-3B82F6?style=for-the-badge" alt="MIT" />
+  <img src="https://img.shields.io/badge/%F0%9F%94%92%20privacy-100%25%20local-059669?style=for-the-badge" alt="100% local" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><strong>Download ZIP →</strong></a>
-  ·
+  <a href="https://github.com/Dark-StarFace/DarkPortal/releases/latest"><strong>⬇️ Get the latest ZIP</strong></a>
+  &nbsp;·&nbsp;
   Sibling of
   <a href="https://github.com/Dark-StarFace/darklyra">Darklyra</a>
   ·
@@ -25,26 +27,40 @@
   <a href="https://github.com/Dark-StarFace/Darkbinary">Darkbinary</a>
 </p>
 
-Minimal New Tab between Bonjourr and TablissNG: clock, date, weather, search, quick links, quiet hours, and draggable widgets with lock.  
-Runs fully local — no accounts, no analytics, no cloud sync.
+Open a new tab → step into a dark galaxy portal. Your wallpapers stay on **this PC**. No account. No analytics. No Chrome Web Store fee.
 
 ---
 
-## Install (Chrome / Edge)
+## ✨ Why DarkPortal?
 
-### Recommended: release ZIP
+| | |
+|---|---|
+| 🎬 **Your media** | Upload MP4 / WebM / images — library lives in IndexedDB |
+| 🧭 **Calm UI** | Clock, date, weather, search, quick links, greeting |
+| 🎯 **Focus** | Double-click to hide chrome · **F11** for fullscreen (optional minimal bar) |
+| 📌 **Layout you own** | Drag widgets, Canva-like snap, lock by default |
+| 🌙 **Quiet hours** | Dim on a schedule — video keeps playing |
+| 🔄 **Free updates** | In-app check from GitHub Releases — keep the same folder |
 
-1. Download **`DarkPortal-x.y.z.zip`** from [Releases](https://github.com/Dark-StarFace/DarkPortal/releases/latest)  
-   (use the asset named `DarkPortal-…zip`, **not** “Source code”)
-2. Extract the ZIP anywhere
-3. Open `chrome://extensions` (or `edge://extensions`)
-4. Enable **Developer mode**
-5. **Load unpacked** → select the extracted folder (the one that directly contains `manifest.json`)
-6. Disable other New Tab extensions so they do not conflict
+Sweet spot between Bonjourr and TablissNG — leaner, darker, fully local.
 
-> Chrome cannot install GitHub’s nested “Source code” ZIP as-is (`Could not unzip extension`). Always extract first, or use the packaged `DarkPortal-*.zip` asset.
+---
 
-### Or clone
+## 🚀 Install (Chrome / Edge)
+
+### ✅ Recommended: release ZIP
+
+1. 📦 Download **`DarkPortal-x.y.z.zip`** from [Releases](https://github.com/Dark-StarFace/DarkPortal/releases/latest)  
+   → use the asset named `DarkPortal-…zip`, **not** “Source code”
+2. 📂 Extract anywhere
+3. 🧩 Open `chrome://extensions` (or `edge://extensions`)
+4. 🛠️ Enable **Developer mode**
+5. 📁 **Load unpacked** → folder that **directly** contains `manifest.json`
+6. 🔕 Disable other New Tab extensions so they don’t fight
+
+> ⚠️ Chrome rejects GitHub’s nested “Source code” ZIP (`Could not unzip extension`). Always extract first, or use the packaged `DarkPortal-*.zip`.
+
+### 🧑‍💻 Or clone
 
 ```bash
 git clone https://github.com/Dark-StarFace/DarkPortal.git
@@ -52,27 +68,27 @@ git clone https://github.com/Dark-StarFace/DarkPortal.git
 
 Then Load unpacked → the clone folder.
 
-Uploaded wallpapers stay in **this browser’s** IndexedDB. Removing the extension clears them.
+Uploaded wallpapers stay in **this browser**. Removing the extension clears them.
 
 ---
 
-## How to use
+## 🎮 How to use
 
-Open **Settings** (gear, bottom-right) → **How to** for the in-app guide. Short version:
+Open **⚙️ Settings** (gear, bottom-right) → **📖 How to** for the full guide.
 
-| Area | What to do |
-|------|------------|
-| Wallpaper | Upload MP4 / WebM / image · prefer 1080p muted |
-| Cycle | Lock current · Every new tab · Every hour |
-| Layout | Unlock → drag (snap guides) → lock again |
-| Focus | Double-click empty area to hide UI · **F11** for fullscreen · optional minimal clock/date/weather bar |
-| Quiet hours | Dim brightness on a schedule · video keeps playing |
-| Backup | Export / import **settings JSON only** (media stays local) |
-| Updates | Settings → General → **Check for updates** (GitHub, free) |
+| | Area | What to do |
+|---|------|------------|
+| 🖼️ | Wallpaper | Upload MP4 / WebM / image · prefer **1080p muted** |
+| 🔁 | Cycle | Lock current · Every new tab · Every hour |
+| 🖱️ | Layout | Unlock → drag (snap guides) → lock again |
+| 🎯 | Focus | Double-click empty area · **F11** fullscreen · optional minimal bar |
+| 🌙 | Quiet hours | Dim brightness on a schedule · video keeps playing |
+| 💾 | Backup | Export / import **settings JSON only** (media stays local) |
+| 🔄 | Updates | Settings → General → **Check for updates** (GitHub, free) |
 
-**Escape** closes settings / preview, or exits focus mode.
+**Esc** closes settings / preview, or exits focus mode.
 
-### Updating an existing install
+### 🔄 Updating an existing install
 
 From **v1.3.3+**:
 
@@ -80,32 +96,32 @@ From **v1.3.3+**:
 2. **Update now** → pick your DarkPortal folder once (the one with `manifest.json`)
 3. Extension writes files and reloads by itself
 
-Fallback: **Download ZIP** → extract → Reload. Settings and wallpapers stay in the browser.
+Fallback: **Download ZIP** → extract → Reload. Settings & wallpapers stay put.
 
 ---
 
-## Highlights
+## 🌟 Highlights
 
-- Local video & image wallpapers with pause/resume across tabs  
-- Wallpaper look: brightness, contrast, saturation, blur, overlay  
-- Focus: hide all, or minimal bar in F11  
-- Drag widgets + Canva-like snap · lock by default  
-- Search engine picker · visual search (Lens) · http/https quick links (sort, grid, spacing, right-click edit)  
-- Weather via Open-Meteo with city disambiguation dropdown  
-- EN / ID language · date formats · DarkStarFace watermark  
-- Quiet hours brightness dim  
+- 🎞️ Local video & image wallpapers with pause/resume across tabs  
+- 🎨 Wallpaper look: brightness, contrast, saturation, blur, overlay  
+- 🙈 Focus: hide all, or minimal bar in F11  
+- 🧲 Drag widgets + Canva-like snap · lock by default  
+- 🔎 Search engine picker · Lens · http/https quick links (sort, grid, edit)  
+- 🌤️ Weather via Open-Meteo with city disambiguation  
+- 🌐 EN / ID · date formats · **by DarkStarFace** watermark  
+- 🌙 Quiet hours brightness dim  
 
 ---
 
-## Smooth playback tips
+## 🎥 Smooth playback tips
 
-- Prefer **1080p / 30fps / muted** exports  
+- Prefer **1080p / 30fps / muted** exports (CapCut Recommended, not 4K Highest)  
 - Keep blur modest if the tab feels heavy  
 - Prefer **Lock current** for long wallpapers you want to continue  
 
 ---
 
-## Layout
+## 📁 Layout
 
 ```
 DarkPortal/
@@ -119,31 +135,30 @@ DarkPortal/
 
 ---
 
-## Privacy
+## 🔒 Privacy
 
 Everything stays on your machine: media in IndexedDB, settings in `chrome.storage.local`.  
-Weather/geocoding calls go to Open-Meteo; favicons use Google’s s2 service when you add links.
+Weather/geocoding → Open-Meteo · favicons → gstatic / Google helpers when you add links.
 
 ---
 
-## Versioning
-
-Same ladder as Darklyra / DarkAstra / Darkbinary:
+## 📐 Versioning
 
 | Kind | Example | When |
 |------|---------|------|
-| Major | `1.0.0` | Big UX / branding / breaking flow |
-| Minor | `1.3.0` | New features, same flow |
-| Patch | `1.2.1` | Fixes, copy, small polish |
+| 🚀 Feature | `1.5.0` | ≥ 3 new user-facing features in one release |
+| 🩹 Patch | `1.4.6` | Hotfixes / polish (ship anytime) |
+| 💥 Breaking | `2.0.0` | Rare compatibility / brand reset |
 
-`0.x` tags are historical prototypes. Full notes: [docs/CHANGELOG.md](docs/CHANGELOG.md) · [Releases](https://github.com/Dark-StarFace/DarkPortal/releases).
+Feature work can land locally without a new GitHub tag until the batch is ready; patches stay frequent.  
+Full notes: [docs/CHANGELOG.md](docs/CHANGELOG.md) · [Releases](https://github.com/Dark-StarFace/DarkPortal/releases).
 
 ---
 
-## License
+## 📜 License
 
 MIT — [LICENSE](LICENSE) · notices — [NOTICE](NOTICE)
 
 Issues and PRs welcome. Keep changes focused; don’t commit personal wallpapers or secrets.
 
-Keluarga brand **Darklyra** · Dark-StarFace.
+Keluarga brand **Darklyra** · Dark-StarFace · ✨

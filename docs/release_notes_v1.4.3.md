@@ -1,10 +1,15 @@
-# DarkPortal v1.4.3
+# 🛡️ DarkPortal v1.4.3 · Patch
 
-## Fixed / Hardened
-- Import settings: drop non-http(s) quick links and toast how many were removed
-- Update ZIP: reject unsafe paths (`..`, absolute, drive letters)
-- Verify GitHub release asset **SHA-256** before writing files
-- Auto-install: only from Releases with digest + granted folder; **5s countdown** (Esc cancels)
-- Wallpaper look no longer recomputed every clock tick (only when quiet-hours state changes)
-- Media library caps: max 30 items, 400 MB per file
-- Toast `aria-live`; pause wallpaper video when `prefers-reduced-motion`
+> Hardening pass — safer updates, safer imports, quieter wallpaper ticks.
+
+### 🔧 Fixed / Hardened
+- 📥 Import: drop non-http(s) quick links + toast how many were removed
+- 🚫 Update ZIP: reject unsafe paths (`..`, absolute, drive letters)
+- 🔐 Verify GitHub asset **SHA-256** before writing
+- ⏳ Auto-install: Releases with digest + folder grant · **5s countdown** (Esc cancels)
+- 🎨 Wallpaper look only recomputes when quiet-hours state changes
+- 📚 Media caps: **30** items · **400 MB** / file
+- ♿ Toast `aria-live` · pause video when `prefers-reduced-motion`
+
+### 📦 Install
+**`DarkPortal-1.4.3.zip`** · Update now from 1.3.3+.

@@ -6,8 +6,7 @@ import {
   deleteVideo,
   getVideoRecord,
   ensureVideoThumbnail,
-  faviconUrl,
-  faviconUrlFallback,
+  faviconCandidates,
   siteDisplayName,
   normalizeUrl,
   defaultSettings,
@@ -702,16 +701,34 @@ function renderLinks() {
 
     const icon = document.createElement("div");
     icon.className = "link-icon";
+    const letter = document.createElement("span");
+    letter.className = "link-icon-letter";
+    letter.textContent = (displayName || "?").charAt(0).toUpperCase();
     const img = document.createElement("img");
     img.alt = "";
-    img.loading = "lazy";
-    img.src = faviconUrl(link.url);
+    img.decoding = "async";
     img.referrerPolicy = "no-referrer";
-    img.addEventListener("error", () => {
-      const fallback = faviconUrlFallback(link.url);
-      if (fallback && img.src !== fallback) img.src = fallback;
-    }, { once: true });
-    icon.appendChild(img);
+    const candidates = faviconCandidates(link.url);
+    let candidateIndex = 0;
+    const showLetter = () => {
+      img.hidden = true;
+      letter.hidden = false;
+    };
+    if (!candidates.length) {
+      showLetter();
+    } else {
+      letter.hidden = true;
+      img.src = candidates[0];
+      img.addEventListener("error", () => {
+        candidateIndex += 1;
+        if (candidateIndex < candidates.length) {
+          img.src = candidates[candidateIndex];
+          return;
+        }
+        showLetter();
+      });
+    }
+    icon.append(letter, img);
 
     const label = document.createElement("div");
     label.className = "link-label";
@@ -1661,9 +1678,11 @@ function bindEvents() {
     }
     const typed = els.linkTitle.value.trim();
     const title = typed || siteDisplayName(url) || safeHost(url);
+    // Read fresh list so rapid adds / other tabs cannot clobber links.
+    const latest = await getSettings();
     settings = await saveSettings({
       links: [
-        ...(settings.links || []),
+        ...(latest.links || []),
         { id: crypto.randomUUID(), title, url, clickCount: 0 },
       ],
     });
@@ -1672,6 +1691,17 @@ function bindEvents() {
     renderLinks();
     renderLinkList();
     showToast(tr("linkAdded"));
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.settings) return;
+    getSettings().then((next) => {
+      settings = next;
+      applyLayoutVisibility();
+      renderLinks();
+      renderLinkList();
+      updateSectionMetas();
+    }).catch(() => {});
   });
 }
 
@@ -1696,6 +1726,7 @@ async function init() {
 
   await engine.boot();
   settings = await getSettings();
+  renderLinks();
   await refreshWeather();
   await renderVideoList();
   renderLinkList();

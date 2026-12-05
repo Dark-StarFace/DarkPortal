@@ -11,7 +11,7 @@ Keluarga brand: Darklyra · DarkAstra · Darkbinary (akun `Dark-StarFace`)
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → folder yang berisi `manifest.json`.  
 Jangan taruh di `C:\Config` (folder rahasia user).
 
-**Versi terkini:** `1.4.5` (`manifest.json` + `VERSION` harus selalu sync).
+**Versi terkini:** `1.4.6` (`manifest.json` + `VERSION` harus selalu sync). Release notes di `docs/release_notes_v*.md` = sumber body GitHub Releases (emoji OK).
 
 ## Stack file
 - `manifest.json` — MV3, `chrome_url_overrides.newtab`, host perms weather + GitHub downloads
@@ -41,7 +41,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - F11 = browser fullscreen (deteksi ukuran jendela vs screen), **bukan** hanya `document.fullscreenElement`
 - Hotkey global **tidak** ditambah
 - Export/import = **settings JSON saja**; media IndexedDB
-- Quick links: hanya `http/https`; favicon Google s2
+- Quick links: hanya `http/https`; favicon = known gstatic icons → faviconV2 → Google s2 (+ letter fallback)
 - Quiet hours: **dim brightness %**, video tetap play
 - Layout: drag + **Lock positions** (default locked) + snap Canva-like
 - Search/links: `transform: translate(-50%,-50%) scale(...)` biar center benar
@@ -63,16 +63,29 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - Reload / Update now ke folder **sama** → settings + library **tidak** reset
 - Debug update gagal: `chrome://extensions` → Reload di folder kerja sering lebih andal daripada Update now yang rusak di build lama
 
-## Versioning (pola Darklyra)
-| Kind | Example | When |
-|------|---------|------|
-| Major | `1.0.0` | UX/brand besar |
-| Minor | `1.3.0` | Fitur baru |
-| Patch | `1.3.3` | Hotfix / polish |
+## Versioning (hemat — jangan boros angka)
 
-`0.x` = prototype (pre-release di GitHub).  
-Release notes wajib **Added / Changed / Fixed**.  
-Latest published: **v1.4.5** (quick-link brand names + favicon fix + watermark “by”). Sebelumnya: 1.4.4 update order, 1.4.3 hardening.
+Format `MAJOR.FEATURE.PATCH` (contoh `1.4.6`). Bahasa user:
+
+| User bilang | Digit | Contoh | Kapan |
+|-------------|-------|--------|-------|
+| **Major** (fitur) | tengah → `1.x.0` | `1.5.0` | Batch **≥ 3 fitur baru** user-facing |
+| **Minor** (hotfix) | terakhir → `1.4.x` | `1.4.6` | Bugfix / polish kecil — **boleh sering**, banyak pun OK |
+
+Aturan kerja (wajib diikuti agen):
+1. **Jangan bump `VERSION` / `manifest.json` tiap commit fitur.** Kerjakan dulu; user **Reload** folder sama.
+2. Fitur baru dicatat di **Feature queue** di bawah. Kalau antrian **1–2** → tahan: **jangan** GitHub release / jangan bump digit tengah.
+3. Antrian **≥ 3** (atau user minta explicit) → baru bump `1.X.0`, tulis release notes, pack, `gh release` (hanya jika user minta release).
+4. Hotfix/patch: bump `1.x.Y` + boleh release kapan saja (meski cuma 1 fix).
+5. Digit `MAJOR` paling kiri (`2.0.0`) hanya untuk ganti brand/UX besar yang merusak kompatibilitas — jarang; **bukan** tiap batch fitur.
+6. Release notes tetap **Added / Changed / Fixed**. `VERSION` ↔ `manifest.json` selalu sync saat bump.
+
+### Feature queue → next `1.5.0`
+*(isi bullet fitur user-facing yang belum di-ship sebagai `1.x.0`; kosongkan setelah release)*
+
+- _(kosong — mulai kumpulkan di sini)_
+
+Latest **published**: ship **v1.4.6** (Gmail icon + link sync). Feature queue di bawah untuk next `1.5.0`.
 
 ## Settings penting (`defaultSettings` di storage.js)
 tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`install`), clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, cycleMode/Order, show* + showWatermark, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt, lastUpdateApplyAt/Target
@@ -87,10 +100,12 @@ tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`instal
 
 ## Cara kerja cepat saat revisi
 1. Edit di `D:\Tools from Cursor\DarkPortal`
-2. User reload extension di `chrome://extensions` (atau Update now)
+2. User reload extension di `chrome://extensions` (folder **sama**)
 3. **Jangan commit/push/release kecuali diminta**
-4. Kalau release: bump `VERSION` + `manifest.json`, tulis `docs/release_notes_vX.Y.Z.md` + CHANGELOG, pack ZIP, `gh release create` + upload asset
-5. UI settings: English OK
+4. Fitur: catat di Feature queue; **jangan bump versi** sampai ≥3 atau user minta ship `1.x.0`
+5. Hotfix: boleh bump patch `1.x.Y` saat user minta release
+6. Kalau release: bump `VERSION` + `manifest.json`, `docs/release_notes_vX.Y.Z.md` + CHANGELOG, pack ZIP, `gh release create` + upload asset
+7. UI settings: English OK
 
 ## Preferensi user wallpaper
 - CapCut export → 1080p Recommended, bukan 4K Highest

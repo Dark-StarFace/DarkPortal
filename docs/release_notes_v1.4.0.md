@@ -1,19 +1,22 @@
-# DarkPortal v1.4.0
+# 🚀 DarkPortal v1.4.0 · Feature
 
-## Added
-- Quick links: sort by manual / alphabetical / most used (click tracking)
-- Quick links: column count, horizontal & vertical gap, label size; grid stays centered
-- Quick links: right-click context menu → Edit / Delete; edit dialog
-- Search bar visual-search (Lens) button — Google Lens, Bing Visual Search, or DuckDuckGo Images based on engine (hidden for YouTube)
-- Date format presets (long, medium, short, ISO, weekday, compact) following UI language
-- Language: English or Indonesia (greetings, date, weather copy, key settings labels)
-- Weather city search returns a dropdown when multiple places match
-- DarkStarFace watermark (bottom-left, link to GitHub org; toggle in General)
-- Widget font applies across clock, date, weather, greeting, search, and link labels
+> Quick links leveled up · Lens · language · weather picker · watermark.
 
-## Changed
-- Default quick-link spacing tightened for a denser grid
-- Appearance “Clock font” renamed to **Widget font**
+### ✨ Added
+- 🔗 Quick links: sort manual / A–Z / most used · columns · gap · label size · right-click Edit/Delete
+- 🔎 Search **Lens** (Google / Bing / DuckDuckGo Images; hidden for YouTube)
+- 📅 Date format presets (long → ISO) following UI language
+- 🌐 Language: **English** or **Indonesia**
+- 🌤️ Weather city search → dropdown when multiple places match
+- ✍️ DarkStarFace watermark (toggle in General)
+- 🔤 Widget font across clock, date, weather, greeting, search, link labels
 
-## Fixed
-- Weather geocoding no longer auto-picks the first ambiguous city without confirmation
+### 🔄 Changed
+- 📐 Tighter default quick-link spacing
+- 🏷️ “Clock font” → **Widget font**
+
+### 🔧 Fixed
+- 📍 Weather no longer auto-picks the first ambiguous city
+
+### 📦 Install
+**`DarkPortal-1.4.0.zip`** · then keep updating with **Update now**.

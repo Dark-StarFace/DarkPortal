@@ -1,11 +1,11 @@
-# DarkPortal v0.2.0 · Prototype
+# 🧪 DarkPortal v0.2.0 · Prototype
 
-Core on-page widgets.
+> Core on-page widgets land.
 
-### Added
-- Clock widget
-- Date widget
-- Search box with engine picker (Google / DuckDuckGo / Bing / YouTube)
+### ✨ Added
+- 🕐 Clock widget
+- 📅 Date widget
+- 🔎 Search box with engine picker (Google / DuckDuckGo / Bing / YouTube)
 
-### Notes
-Historical prototype. Use the latest **1.x** for daily installs.
+### 📝 Notes
+Historical prototype. Use latest **1.x**. 🚀

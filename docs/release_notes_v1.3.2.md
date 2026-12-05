@@ -1,20 +1,15 @@
-# DarkPortal v1.3.2 · Patch
+# 📜 DarkPortal v1.3.2 · Patch
 
-Settings panel scroll + roomier accordion.
+> Settings panel that actually scrolls when accordion sections open.
 
-### Fixed
-- Settings panel **scrolls** again when accordion sections open (flex height + overflow)
-- Open sections no longer get clipped at the bottom of the panel
+### 🔧 Fixed
+- ↕️ Settings panel scrolls again (flex height + overflow)
+- ✂️ Open sections no longer clipped at the bottom
 
-### Changed
-- Wider settings panel (`520px`)
-- Slightly larger accordion padding / gaps
-- Visible scrollbar gutter in settings
+### 🔄 Changed
+- 🪟 Wider settings panel (`520px`)
+- ✨ Roomier accordion padding / gaps
+- 📐 Visible scrollbar gutter
 
-### Files
-- `DarkPortal-1.3.2.zip` — Chrome-ready (manifest at ZIP root, forward-slash paths)
-
-### How to update
-1. Settings → **Check for updates** (should see v1.3.2 if you are on 1.3.1)
-2. Download **`DarkPortal-1.3.2.zip`** (not “Source code”)
-3. Extract → replace folder → Reload on `chrome://extensions`
+### 📦 Install
+**`DarkPortal-1.3.2.zip`**
