@@ -28,7 +28,8 @@ $include = @(
   "README.md",
   "css",
   "js",
-  "icons"
+  "icons",
+  "wallpapers"
 )
 # js/ includes vendor/ (fflate) used by in-app updater
 

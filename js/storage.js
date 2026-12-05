@@ -68,12 +68,16 @@ export const defaultSettings = {
   showSearch: true,
   showLinks: true,
   showGreeting: false,
-  showWatermark: true,
   clockFormat: "24",
   dateFormat: "long",
   clockFont: "sans",
   searchEngine: "google",
   focusBehavior: "hide",
+  /** none | library | preset — which wallpaper source is active */
+  wallpaperSource: "none",
+  wallpaperPresetId: "",
+  updateAvailable: false,
+  updateAvailableVersion: "",
   weatherQuery: "",
   weatherName: "",
   weatherLat: null,
@@ -384,6 +388,21 @@ export async function deleteVideo(id) {
 
 export function hourKey(date = new Date()) {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${date.getHours()}`;
+}
+
+/** Built-in wallpaper presets (extension-packaged; no IndexedDB until user uploads). */
+export const WALLPAPER_PRESETS = [
+  { id: "void", kind: "solid", color: "#050508", label: "Void" },
+  { id: "ink", kind: "solid", color: "#0b1020", label: "Ink" },
+  { id: "slate", kind: "solid", color: "#12151c", label: "Slate" },
+  { id: "forest", kind: "solid", color: "#07140f", label: "Forest" },
+  { id: "nebula", kind: "image", src: "wallpapers/nebula.svg", label: "Nebula" },
+  { id: "aurora", kind: "image", src: "wallpapers/aurora.svg", label: "Aurora" },
+  { id: "ember", kind: "image", src: "wallpapers/ember.svg", label: "Ember" },
+];
+
+export function getWallpaperPreset(id) {
+  return WALLPAPER_PRESETS.find((p) => p.id === id) || null;
 }
 
 /** Known hosts → brand label (hostname without www). */

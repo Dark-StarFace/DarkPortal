@@ -12,6 +12,7 @@ import {
   defaultSettings,
   SEARCH_ENGINES,
   CLOCK_FONTS,
+  WALLPAPER_PRESETS,
   exportableSettings,
   inQuietHours,
   buildGreeting,
@@ -38,6 +39,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   video: $("wallpaper"),
   image: $("wallpaperImage"),
+  stage: $("wallpaperStage"),
   clock: $("clock"),
   date: $("date"),
   weather: $("weather"),
@@ -51,6 +53,7 @@ const els = {
   links: $("widget-links"),
   watermark: $("watermark"),
   linkContextMenu: $("linkContextMenu"),
+  watermarkContextMenu: $("watermarkContextMenu"),
   linkEditModal: $("linkEditModal"),
   linkEditTitle: $("linkEditTitle"),
   linkEditClose: $("linkEditClose"),
@@ -59,6 +62,7 @@ const els = {
   linkEditSave: $("linkEditSave"),
   linkEditCancel: $("linkEditCancel"),
   settingsBtn: $("settingsBtn"),
+  settingsBadge: $("settingsBadge"),
   settings: $("settings"),
   settingsClose: $("settingsClose"),
   settingsTitle: $("settingsTitle"),
@@ -67,7 +71,6 @@ const els = {
   tabTitle: $("tabTitle"),
   searchEngine: $("searchEngine"),
   focusBehavior: $("focusBehavior"),
-  showWatermark: $("showWatermark"),
   autoUpdate: $("autoUpdate"),
   exportBtn: $("exportBtn"),
   importInput: $("importInput"),
@@ -77,6 +80,7 @@ const els = {
   updateStatus: $("updateStatus"),
   videoUpload: $("videoUpload"),
   videoList: $("videoList"),
+  presetGrid: $("presetGrid"),
   cycleMode: $("cycleMode"),
   cycleOrder: $("cycleOrder"),
   wpBrightness: $("wpBrightness"),
@@ -158,6 +162,9 @@ const els = {
   metaGeneral: $("metaGeneral"),
   metaWallpaper: $("metaWallpaper"),
   metaLayout: $("metaLayout"),
+  metaClock: $("metaClock"),
+  metaDate: $("metaDate"),
+  metaSearch: $("metaSearch"),
   metaWeather: $("metaWeather"),
   metaLinks: $("metaLinks"),
   metaQuiet: $("metaQuiet"),
@@ -182,6 +189,7 @@ let weatherCandidates = [];
 let lastWeatherSearchQuery = "";
 let contextLinkId = null;
 let editingLinkId = null;
+let videoListRendered = false;
 const thumbUrls = new Map();
 
 function locale() {
@@ -194,8 +202,10 @@ function tr(key, vars) {
 
 const engine = createVideoEngine(els.video, {
   imageEl: els.image,
+  stageEl: els.stage,
   onChange: () => {
-    renderVideoList().catch(() => {});
+    if (videoListRendered) renderVideoList().catch(() => {});
+    renderPresetGrid();
     updateSectionMetas();
   },
 });
@@ -293,6 +303,11 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
     setUpdateStatus(label);
 
     if (result.newer) {
+      settings = await saveSettings({
+        updateAvailable: true,
+        updateAvailableVersion: String(result.remote || ""),
+      });
+      applyUpdateBadge();
       showUpdateActions({
         zipUrl: result.zipUrl,
         htmlUrl: result.htmlUrl,
@@ -343,6 +358,11 @@ async function runUpdateCheck({ silent = false, allowAutoInstall = false } = {})
       return result;
     }
 
+    settings = await saveSettings({
+      updateAvailable: false,
+      updateAvailableVersion: "",
+    });
+    applyUpdateBadge();
     showUpdateActions({});
     if (!silent) showToast(`Up to date (v${result.local})`);
     return result;
@@ -415,7 +435,13 @@ async function noteUpdateApplyResult() {
   if (local === target) {
     showUpdateToast(`Updated to v${local}`);
     setUpdateStatus(`Current v${local} · update OK`);
-    settings = await saveSettings({ lastUpdateApplyTarget: "", lastUpdateApplyAt: 0 });
+    settings = await saveSettings({
+      lastUpdateApplyTarget: "",
+      lastUpdateApplyAt: 0,
+      updateAvailable: false,
+      updateAvailableVersion: "",
+    });
+    applyUpdateBadge();
     return;
   }
   if (recent) {
@@ -457,6 +483,7 @@ function syncFocusPresentation() {
 function enterFocus() {
   focusMode = true;
   syncFocusPresentation();
+  applyWatermark();
   showToast(
     settings.focusBehavior === "minimal" && isFullscreen()
       ? "Minimal focus bar"
@@ -467,6 +494,7 @@ function enterFocus() {
 function exitFocus() {
   focusMode = false;
   syncFocusPresentation();
+  applyWatermark();
   showToast("UI back");
 }
 
@@ -493,7 +521,20 @@ function applySearchEngine() {
 
 function applyWatermark() {
   if (!els.watermark) return;
-  els.watermark.hidden = settings.showWatermark === false;
+  els.watermark.hidden = false;
+  els.watermark.title = focusMode ? "Exit focus mode" : "Enter focus mode";
+}
+
+function applyUpdateBadge() {
+  if (!els.settingsBadge) return;
+  const show = Boolean(settings?.updateAvailable);
+  els.settingsBadge.hidden = !show;
+  els.settingsBadge.setAttribute("aria-hidden", show ? "false" : "true");
+  if (els.settingsBtn) {
+    els.settingsBtn.title = show
+      ? `Settings · Update v${settings.updateAvailableVersion || ""} available`
+      : "Settings";
+  }
 }
 
 function applyUiLanguage() {
@@ -512,10 +553,16 @@ function applyUiLanguage() {
   if (els.linkEditTitle) els.linkEditTitle.textContent = tr("editLink");
   if (els.linkEditSave) els.linkEditSave.textContent = tr("save");
   if (els.linkEditCancel) els.linkEditCancel.textContent = tr("cancel");
+  const openTabBtn = els.linkContextMenu?.querySelector('[data-action="open-tab"]');
+  const openWinBtn = els.linkContextMenu?.querySelector('[data-action="open-window"]');
   const editBtn = els.linkContextMenu?.querySelector('[data-action="edit"]');
   const delBtn = els.linkContextMenu?.querySelector('[data-action="delete"]');
+  if (openTabBtn) openTabBtn.textContent = tr("openInNewTab");
+  if (openWinBtn) openWinBtn.textContent = tr("openInNewWindow");
   if (editBtn) editBtn.textContent = tr("edit");
   if (delBtn) delBtn.textContent = tr("delete");
+  const ghBtn = els.watermarkContextMenu?.querySelector('[data-action="open-github"]');
+  if (ghBtn) ghBtn.textContent = tr("openGithub");
   applySearchEngine();
 }
 
@@ -619,6 +666,13 @@ function updateSectionMetas() {
   els.metaGreeting.textContent = settings.showGreeting
     ? (settings.greetingName || "On")
     : "Off";
+  if (els.metaClock) {
+    els.metaClock.textContent = settings.clockFormat === "12" ? "12-hour" : "24-hour";
+  }
+  if (els.metaDate) els.metaDate.textContent = settings.dateFormat || "long";
+  if (els.metaSearch) {
+    els.metaSearch.textContent = SEARCH_ENGINES[settings.searchEngine]?.label || "Search";
+  }
 }
 
 function setAccordion(sectionName, open) {
@@ -633,6 +687,10 @@ function setAccordion(sectionName, open) {
   });
 }
 
+function collapseAllAccordions() {
+  setAccordion("", false);
+}
+
 function bindAccordion() {
   document.querySelectorAll(".accordion-head").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -641,8 +699,39 @@ function bindAccordion() {
       const willOpen = !section.classList.contains("open");
       setAccordion(name, willOpen);
       settings = await saveSettings({ openSettingsSection: willOpen ? name : "" });
+      if (willOpen && name === "wallpaper") {
+        ensureVideoListRendered().catch(() => {});
+      }
     });
   });
+}
+
+function hideWatermarkContextMenu() {
+  if (!els.watermarkContextMenu) return;
+  els.watermarkContextMenu.hidden = true;
+}
+
+function hideAllContextMenus() {
+  if (els.linkContextMenu) {
+    els.linkContextMenu.hidden = true;
+  }
+  contextLinkId = null;
+  hideWatermarkContextMenu();
+}
+
+function showWatermarkContextMenu(event) {
+  const menu = els.watermarkContextMenu;
+  if (!menu) return;
+  hideAllContextMenus();
+  menu.hidden = false;
+  const pad = 8;
+  const rect = menu.getBoundingClientRect();
+  let x = event.clientX;
+  let y = event.clientY;
+  if (x + rect.width > window.innerWidth - pad) x = window.innerWidth - rect.width - pad;
+  if (y + rect.height > window.innerHeight - pad) y = window.innerHeight - rect.height - pad;
+  menu.style.left = `${Math.max(pad, x)}px`;
+  menu.style.top = `${Math.max(pad, y)}px`;
 }
 
 function runSearch(query) {
@@ -653,12 +742,33 @@ function runSearch(query) {
 }
 
 function hideLinkContextMenu() {
-  if (!els.linkContextMenu) return;
-  els.linkContextMenu.hidden = true;
-  contextLinkId = null;
+  hideAllContextMenus();
+}
+
+async function openQuickLink(link, mode = "same") {
+  if (!link?.url) return;
+  const next = (settings.links || []).map((item) =>
+    item.id === link.id
+      ? { ...item, clickCount: (item.clickCount || 0) + 1 }
+      : item
+  );
+  settings = await saveSettings({ links: next });
+  if (mode === "tab") {
+    window.open(link.url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  if (mode === "window") {
+    // Feature string nudges Chrome to open a real window, not another tab.
+    const w = Math.min(1280, Math.max(900, window.screen.availWidth - 80));
+    const h = Math.min(860, Math.max(640, window.screen.availHeight - 80));
+    window.open(link.url, "_blank", `noopener,noreferrer,width=${w},height=${h}`);
+    return;
+  }
+  window.location.assign(link.url);
 }
 
 function showLinkContextMenu(event, linkId) {
+  hideWatermarkContextMenu();
   contextLinkId = linkId;
   const menu = els.linkContextMenu;
   menu.hidden = false;
@@ -736,13 +846,7 @@ function renderLinks() {
 
     a.addEventListener("click", async (event) => {
       event.preventDefault();
-      const next = (settings.links || []).map((item) =>
-        item.id === link.id
-          ? { ...item, clickCount: (item.clickCount || 0) + 1 }
-          : item
-      );
-      settings = await saveSettings({ links: next });
-      window.location.assign(link.url);
+      await openQuickLink(link, "same");
     });
 
     a.addEventListener("contextmenu", (event) => {
@@ -837,7 +941,58 @@ function closePreview() {
   els.previewModal.hidden = true;
 }
 
+function renderPresetGrid() {
+  if (!els.presetGrid) return;
+  const active = settings?.wallpaperSource === "preset" ? settings.wallpaperPresetId : "";
+  els.presetGrid.innerHTML = "";
+  for (const preset of WALLPAPER_PRESETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `preset-card${preset.id === active ? " active" : ""}`;
+    btn.dataset.presetId = preset.id;
+    const swatch = document.createElement("div");
+    swatch.className = "preset-swatch";
+    if (preset.kind === "solid") {
+      swatch.style.background = preset.color;
+    } else {
+      swatch.style.backgroundImage = `url(${chrome.runtime.getURL(preset.src)})`;
+    }
+    const label = document.createElement("div");
+    label.className = "preset-label";
+    label.textContent = preset.label;
+    btn.append(swatch, label);
+    btn.addEventListener("click", async () => {
+      try {
+        await engine.applyPreset(preset.id);
+        settings = await saveSettings({
+          wallpaperSource: "preset",
+          wallpaperPresetId: preset.id,
+          lockedVideoId: null,
+          lastVideoId: null,
+          lastVideoTime: 0,
+        });
+        renderPresetGrid();
+        if (videoListRendered) await renderVideoList();
+        showToast(tr("presetApplied"));
+      } catch (error) {
+        showToast(error?.message || "Preset failed");
+      }
+    });
+    els.presetGrid.appendChild(btn);
+  }
+}
+
+async function ensureVideoListRendered() {
+  if (videoListRendered) {
+    await renderVideoList();
+    return;
+  }
+  videoListRendered = true;
+  await renderVideoList();
+}
+
 async function renderVideoList() {
+  if (!els.videoList) return;
   const videos = await listVideos();
   const currentId = engine.getCurrentId();
   revokeThumbUrls();
@@ -905,6 +1060,7 @@ async function renderVideoList() {
       syncSettingsForm();
       showToast("Locked this wallpaper");
       await renderVideoList();
+      renderPresetGrid();
     });
 
     const delBtn = document.createElement("button");
@@ -923,6 +1079,7 @@ async function renderVideoList() {
       await engine.refreshAfterLibraryChange();
       settings = await getSettings();
       await renderVideoList();
+      renderPresetGrid();
       showToast("Removed");
     });
 
@@ -1061,7 +1218,6 @@ function syncSettingsForm() {
   els.tabTitle.value = settings.tabTitle || "New Tab";
   els.searchEngine.value = settings.searchEngine || "google";
   els.focusBehavior.value = settings.focusBehavior || "hide";
-  if (els.showWatermark) els.showWatermark.checked = settings.showWatermark !== false;
   if (els.autoUpdate) els.autoUpdate.value = settings.autoUpdate || "check";
   els.cycleMode.value = settings.cycleMode;
   els.cycleOrder.value = settings.cycleOrder;
@@ -1132,14 +1288,16 @@ function openSettings() {
   els.settings.hidden = false;
   els.settings.setAttribute("aria-hidden", "false");
   syncSettingsForm();
-  if (settings.openSettingsSection) setAccordion(settings.openSettingsSection, true);
-  renderVideoList().catch(() => {});
+  collapseAllAccordions();
+  renderPresetGrid();
   renderLinkList();
 }
 
-function closeSettings() {
+async function closeSettings() {
   els.settings.hidden = true;
   els.settings.setAttribute("aria-hidden", "true");
+  collapseAllAccordions();
+  settings = await saveSettings({ openSettingsSection: "" });
 }
 
 async function patchSettings(partial) {
@@ -1150,6 +1308,7 @@ async function patchSettings(partial) {
   applyAppearance();
   applyLayoutVisibility();
   applyWatermark();
+  applyUpdateBadge();
   if ("locale" in partial) applyUiLanguage();
   layout.applyPositions(settings);
   layout.applyLockState(settings);
@@ -1209,19 +1368,31 @@ function bindEvents() {
   layout.bind();
   bindAccordion();
 
-  document.addEventListener("dblclick", (event) => {
-    if (isInteractiveTarget(event.target)) return;
-    if (!els.settings.hidden) return;
-    event.preventDefault();
-    toggleFocus();
-  });
-
   document.addEventListener("fullscreenchange", () => {
     syncFocusPresentation();
   });
   // F11 toggles browser fullscreen via resize, not fullscreenchange.
   window.addEventListener("resize", () => {
     if (focusMode) syncFocusPresentation();
+  });
+
+  els.watermark?.addEventListener("click", (event) => {
+    event.preventDefault();
+    hideAllContextMenus();
+    if (!els.settings.hidden) return;
+    toggleFocus();
+  });
+  els.watermark?.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    showWatermarkContextMenu(event);
+  });
+  els.watermarkContextMenu?.addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-action]");
+    if (!btn) return;
+    hideWatermarkContextMenu();
+    if (btn.dataset.action === "open-github") {
+      window.open("https://github.com/Dark-StarFace", "_blank", "noopener,noreferrer");
+    }
   });
 
   document.addEventListener("keydown", (event) => {
@@ -1234,8 +1405,8 @@ function bindEvents() {
         closeLinkEditor();
         return;
       }
-      if (!els.linkContextMenu.hidden) {
-        hideLinkContextMenu();
+      if (!els.linkContextMenu.hidden || !els.watermarkContextMenu?.hidden) {
+        hideAllContextMenus();
         return;
       }
       if (!els.previewModal.hidden) {
@@ -1251,8 +1422,11 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (event) => {
-    if (!els.linkContextMenu.hidden && !event.target.closest("#linkContextMenu")) {
-      hideLinkContextMenu();
+    const inLink = event.target.closest("#linkContextMenu");
+    const inWm = event.target.closest("#watermarkContextMenu");
+    const onWm = event.target.closest("#watermark");
+    if ((!els.linkContextMenu.hidden || !els.watermarkContextMenu?.hidden) && !inLink && !inWm && !onWm) {
+      hideAllContextMenus();
     }
   });
 
@@ -1274,6 +1448,14 @@ function bindEvents() {
     const link = (settings.links || []).find((l) => l.id === contextLinkId);
     hideLinkContextMenu();
     if (!link) return;
+    if (action === "open-tab") {
+      await openQuickLink(link, "tab");
+      return;
+    }
+    if (action === "open-window") {
+      await openQuickLink(link, "window");
+      return;
+    }
     if (action === "edit") {
       openLinkEditor(link);
       return;
@@ -1329,7 +1511,9 @@ function bindEvents() {
     await engine.playId(id, { lock: true });
     settings = await getSettings();
     syncSettingsForm();
+    videoListRendered = true;
     await renderVideoList();
+    renderPresetGrid();
     showToast("Locked this wallpaper");
   });
 
@@ -1352,9 +1536,6 @@ function bindEvents() {
     await patchSettings({ focusBehavior: els.focusBehavior.value });
     syncFocusPresentation();
     showToast("Focus behavior saved");
-  });
-  els.showWatermark?.addEventListener("change", async () => {
-    await patchSettings({ showWatermark: els.showWatermark.checked });
   });
   els.autoUpdate?.addEventListener("change", async () => {
     await patchSettings({ autoUpdate: els.autoUpdate.value });
@@ -1445,7 +1626,9 @@ function bindEvents() {
       settings = await getSettings();
       syncSettingsForm();
       setAccordion("wallpaper", true);
+      videoListRendered = true;
       await renderVideoList();
+      renderPresetGrid();
       showToast("Media added");
     } catch (error) {
       showToast(error.message || "Upload failed");
@@ -1714,6 +1897,7 @@ async function init() {
   applyAppearance();
   applyLayoutVisibility();
   applyWatermark();
+  applyUpdateBadge();
   applyUiLanguage();
   layout.applyPositions(settings);
   layout.applyLockState(settings);
@@ -1722,13 +1906,15 @@ async function init() {
   renderLinks();
   bindEvents();
   syncSettingsForm();
+  renderPresetGrid();
   setUpdateStatus(`Current v${localVersion()}`);
 
   await engine.boot();
   settings = await getSettings();
   renderLinks();
+  renderPresetGrid();
+  applyUpdateBadge();
   await refreshWeather();
-  await renderVideoList();
   renderLinkList();
   await noteUpdateApplyResult().catch(() => {});
   maybeSilentUpdateCheck().catch(() => {});

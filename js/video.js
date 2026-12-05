@@ -4,17 +4,19 @@ import {
   listVideos,
   getVideoRecord,
   hourKey,
+  getWallpaperPreset,
 } from "./storage.js";
 
 /**
- * Performance-first wallpaper engine for video + image.
+ * Performance-first wallpaper engine for video + image + built-in presets.
  */
-export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
+export function createVideoEngine(videoEl, { onChange, imageEl, stageEl } = {}) {
   let objectUrl = null;
   let currentId = null;
   let currentKind = "video";
   let ready = false;
   let saveTimer = null;
+  let activePresetId = null;
 
   function revoke() {
     if (objectUrl) {
@@ -23,7 +25,12 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
     }
   }
 
+  function clearStageSolid() {
+    if (stageEl) stageEl.style.background = "";
+  }
+
   function showVideo() {
+    clearStageSolid();
     videoEl.hidden = false;
     if (imageEl) {
       imageEl.hidden = true;
@@ -32,11 +39,25 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
   }
 
   function showImage() {
+    clearStageSolid();
     videoEl.hidden = true;
     videoEl.pause();
     videoEl.removeAttribute("src");
     videoEl.load();
     if (imageEl) imageEl.hidden = false;
+  }
+
+  function showSolid(color) {
+    revoke();
+    videoEl.hidden = true;
+    videoEl.pause();
+    videoEl.removeAttribute("src");
+    videoEl.load();
+    if (imageEl) {
+      imageEl.hidden = true;
+      imageEl.removeAttribute("src");
+    }
+    if (stageEl) stageEl.style.background = color || "#050508";
   }
 
   async function persistPlayback(extra = {}) {
@@ -235,12 +256,60 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
     onChange?.({ id, name: record.name, kind: "video" });
   }
 
+  async function applyPreset(presetId) {
+    const preset = getWallpaperPreset(presetId);
+    if (!preset) return null;
+    activePresetId = preset.id;
+    currentId = null;
+    ready = true;
+    if (preset.kind === "solid") {
+      currentKind = "solid";
+      showSolid(preset.color);
+      onChange?.({ id: null, name: preset.label, kind: "solid", presetId: preset.id });
+      return preset;
+    }
+    currentKind = "image";
+    showImage();
+    const url = chrome.runtime.getURL(preset.src);
+    await new Promise((resolve, reject) => {
+      const onReady = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = () => {
+        cleanup();
+        reject(new Error("Preset image failed"));
+      };
+      const cleanup = () => {
+        imageEl.removeEventListener("load", onReady);
+        imageEl.removeEventListener("error", onError);
+      };
+      imageEl.addEventListener("load", onReady, { once: true });
+      imageEl.addEventListener("error", onError, { once: true });
+      imageEl.src = url;
+    });
+    onChange?.({ id: null, name: preset.label, kind: "image", presetId: preset.id });
+    return preset;
+  }
+
   async function boot() {
     const [settings, videos] = await Promise.all([getSettings(), listVideos()]);
+
+    if (settings.wallpaperSource === "preset" && settings.wallpaperPresetId) {
+      try {
+        await applyPreset(settings.wallpaperPresetId);
+        return getSettings();
+      } catch {
+        // fall through to library / empty
+      }
+    }
+
     if (!videos.length) {
       currentId = null;
       currentKind = "video";
+      activePresetId = null;
       revoke();
+      clearStageSolid();
       videoEl.removeAttribute("src");
       videoEl.load();
       if (imageEl) {
@@ -252,6 +321,7 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
       return settings;
     }
 
+    activePresetId = null;
     const target = await resolveTarget(videos, settings);
     const resumeTime =
       target.resume && target.id === settings.lastVideoId
@@ -265,6 +335,8 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
 
     await saveSettings({
       ...target.settingsPatch,
+      wallpaperSource: "library",
+      wallpaperPresetId: "",
       lastVideoId: target.id,
       lastVideoTime: currentKind === "video" ? resumeTime : 0,
     });
@@ -273,11 +345,14 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
   }
 
   async function playId(id, { lock = false } = {}) {
+    activePresetId = null;
     await attach(id, { resume: false, time: 0 });
     const patch = {
       lastVideoId: id,
       lastVideoTime: 0,
       lockedVideoId: id,
+      wallpaperSource: "library",
+      wallpaperPresetId: "",
     };
     if (lock) patch.cycleMode = "lock";
     await saveSettings(patch);
@@ -322,13 +397,16 @@ export function createVideoEngine(videoEl, { onChange, imageEl } = {}) {
   return {
     boot,
     playId,
+    applyPreset,
     refreshAfterLibraryChange,
     getCurrentId: () => currentId,
     getCurrentKind: () => currentKind,
+    getActivePresetId: () => activePresetId,
     destroy() {
       clearTimeout(saveTimer);
       document.removeEventListener("visibilitychange", handleVisibility);
       revoke();
+      clearStageSolid();
     },
   };
 }

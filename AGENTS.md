@@ -11,19 +11,20 @@ Keluarga brand: Darklyra · DarkAstra · Darkbinary (akun `Dark-StarFace`)
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → folder yang berisi `manifest.json`.  
 Jangan taruh di `C:\Config` (folder rahasia user).
 
-**Versi terkini:** `1.4.6` (`manifest.json` + `VERSION` harus selalu sync). Release notes di `docs/release_notes_v*.md` = sumber body GitHub Releases (emoji OK).
+**Versi terkini:** `1.5.0` (`manifest.json` + `VERSION` harus selalu sync). Release notes di `docs/release_notes_v*.md` = sumber body GitHub Releases (emoji OK).
 
 ## Stack file
 - `manifest.json` — MV3, `chrome_url_overrides.newtab`, host perms weather + GitHub downloads
 - `newtab.html` + `css/newtab.css`
 - `js/storage.js` — settings (`chrome.storage.local`) + IndexedDB media (`darkportal` / store `videos`)
-- `js/video.js` — engine video+image, pause/resume antar tab (+ `prefers-reduced-motion` pause)
+- `js/video.js` — engine video+image+presets, pause/resume antar tab (+ `prefers-reduced-motion` pause)
 - `js/layout.js` — drag widgets + snap (25/50/75 + align) + lock
 - `js/weather.js` — Open-Meteo (+ multi-result geocode)
 - `js/i18n.js` — string EN/ID ringan
 - `js/updater.js` — check + **Update now** (digest SHA-256, ZIP path guard, critical files last, then reload)
 - `js/vendor/fflate.mjs` — unzip untuk in-app update
 - `js/newtab.js` — UI/orchestration
+- `wallpapers/` — built-in SVG presets (pack ZIP includes this folder)
 - `scripts/pack_extension.ps1` — bangun `release/DarkPortal-x.y.z.zip` (manifest di **root**, path `/` bukan `\`)
 - `scripts/reset_releases.ps1` — recreate ladder release GitHub (jarang dipakai)
 - `docs/CHANGELOG.md` + `docs/release_notes_v*.md`
@@ -33,11 +34,12 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 ## Keputusan produk (jangan mundur tanpa diminta)
 - Universal: **upload media**, jangan hardcode path video user
 - Overlay default **0**
-- Focus double-click: **jangan** auto-fullscreen; F11 manual
+- Focus toggle: klik watermark **by DarkStarFace** (kiri bawah); kanan-klik → GitHub; **bukan** double-click
+- Watermark **selalu** terlihat (termasuk focus); tidak ada hide-watermark
 - Focus cursor **tetap terlihat**
 - Focus behavior:
-  - `hide` = semua UI hilang
-  - `minimal` = di luar fullscreen UI hilang; **saat F11** jam/tanggal/cuaca tengah bawah (**tanpa** search, **tanpa** glass/overlay)
+  - `hide` = semua UI hilang (watermark tetap)
+  - `minimal` = di luar fullscreen UI hilang; **saat F11** date kiri · jam tengah · cuaca kanan (**tanpa** search, **tanpa** glass/overlay)
 - F11 = browser fullscreen (deteksi ukuran jendela vs screen), **bukan** hanya `document.fullscreenElement`
 - Hotkey global **tidak** ditambah
 - Export/import = **settings JSON saja**; media IndexedDB
@@ -80,15 +82,23 @@ Aturan kerja (wajib diikuti agen):
 5. Digit `MAJOR` paling kiri (`2.0.0`) hanya untuk ganti brand/UX besar yang merusak kompatibilitas — jarang; **bukan** tiap batch fitur.
 6. Release notes tetap **Added / Changed / Fixed**. `VERSION` ↔ `manifest.json` selalu sync saat bump.
 
-### Feature queue → next `1.5.0`
-*(isi bullet fitur user-facing yang belum di-ship sebagai `1.x.0`; kosongkan setelah release)*
+### Feature queue → next `1.6.0` (Phase B)
+*(kosongkan / isi ≥3 sebelum ship feature berikutnya)*
 
-- _(kosong — mulai kumpulkan di sini)_
+1. Bookmark bar
+2. To-do list
+3. Pomodoro timer
+4. RSS feed
+5. Prayer times (reuse weather lat/lon)
+6. Currency rates
+7. Daily quote
 
-Latest **published**: ship **v1.4.6** (Gmail icon + link sync). Feature queue di bawah untuk next `1.5.0`.
+*(masing-masing: drag layout + font/size/color dasar — batch ≥3 per `1.x.0`)*
+
+Latest **published**: **v1.5.0** (Phase A).
 
 ## Settings penting (`defaultSettings` di storage.js)
-tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`install`), clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, cycleMode/Order, show* + showWatermark, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt, lastUpdateApplyAt/Target
+tabTitle, locale, searchEngine, focusBehavior, autoUpdate, clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, wallpaperSource/PresetId, cycleMode/Order, show*, updateAvailable*, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt, lastUpdateApplyAt/Target
 
 ## Media caps
 - Max **30** items; max **400 MB** per file (`MEDIA_MAX_*` di `storage.js`)

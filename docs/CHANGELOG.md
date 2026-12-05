@@ -20,6 +20,22 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.5.0] — 2026-12-05 · Feature
+
+### Added
+- Quick-link context: Open in new tab / Open in new window
+- Focus via watermark click (right-click → GitHub); update badge on gear
+- Built-in wallpaper presets (solids + packaged SVGs)
+- Per-widget settings sections (Clock / Date / Weather / Search / Links / Greeting)
+
+### Changed
+- Settings accordion auto-collapses on close
+- Minimal focus bar: date left, clock center, weather right
+- Removed hide-watermark toggle and double-click focus
+
+### Fixed
+- Wallpaper video stutter when opening Settings (deferred library render, lighter panel blur)
+
 ## [1.4.6] — 2026-12-05 · Patch
 
 ### Fixed
