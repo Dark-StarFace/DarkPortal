@@ -20,6 +20,15 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.4.5] — 2026-12-05 · Patch
+
+### Changed
+- Quick links: blank label defaults to site brand name (e.g. Gmail), not the raw host/URL
+- Watermark: `by DarkStarFace`
+
+### Fixed
+- Favicons for Google apps (Gmail, Drive, …) via DuckDuckGo icons + Google s2 fallback
+
 ## [1.4.4] — 2026-12-05 · Patch
 
 ### Fixed

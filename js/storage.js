@@ -386,10 +386,114 @@ export function hourKey(date = new Date()) {
   return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${date.getHours()}`;
 }
 
+/** Known hosts → brand label (hostname without www). */
+const SITE_NAMES = {
+  "mail.google.com": "Gmail",
+  "gmail.com": "Gmail",
+  "drive.google.com": "Google Drive",
+  "docs.google.com": "Google Docs",
+  "sheets.google.com": "Google Sheets",
+  "slides.google.com": "Google Slides",
+  "calendar.google.com": "Google Calendar",
+  "meet.google.com": "Google Meet",
+  "photos.google.com": "Google Photos",
+  "maps.google.com": "Google Maps",
+  "translate.google.com": "Google Translate",
+  "classroom.google.com": "Google Classroom",
+  "google.com": "Google",
+  "youtube.com": "YouTube",
+  "youtu.be": "YouTube",
+  "music.youtube.com": "YouTube Music",
+  "github.com": "GitHub",
+  "gist.github.com": "GitHub Gist",
+  "gitlab.com": "GitLab",
+  "twitter.com": "X",
+  "x.com": "X",
+  "facebook.com": "Facebook",
+  "instagram.com": "Instagram",
+  "linkedin.com": "LinkedIn",
+  "reddit.com": "Reddit",
+  "netflix.com": "Netflix",
+  "spotify.com": "Spotify",
+  "open.spotify.com": "Spotify",
+  "whatsapp.com": "WhatsApp",
+  "web.whatsapp.com": "WhatsApp",
+  "telegram.org": "Telegram",
+  "web.telegram.org": "Telegram",
+  "discord.com": "Discord",
+  "notion.so": "Notion",
+  "figma.com": "Figma",
+  "chatgpt.com": "ChatGPT",
+  "chat.openai.com": "ChatGPT",
+  "claude.ai": "Claude",
+  "bing.com": "Bing",
+  "duckduckgo.com": "DuckDuckGo",
+  "wikipedia.org": "Wikipedia",
+  "en.wikipedia.org": "Wikipedia",
+  "twitch.tv": "Twitch",
+  "tiktok.com": "TikTok",
+  "amazon.com": "Amazon",
+  "amazon.co.id": "Amazon",
+  "shopee.co.id": "Shopee",
+  "tokopedia.com": "Tokopedia",
+  "bukalapak.com": "Bukalapak",
+  "medium.com": "Medium",
+  "stackoverflow.com": "Stack Overflow",
+  "vercel.com": "Vercel",
+  "netlify.com": "Netlify",
+};
+
+const MULTI_TLD = new Set(["co", "com", "or", "ne", "ac", "go", "sch", "gob", "gov"]);
+
+function titleCaseLabel(value) {
+  const s = String(value || "");
+  if (!s) return "";
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function hostFromUrl(url) {
+  return new URL(url).hostname.replace(/^www\./, "").toLowerCase();
+}
+
+/** Friendly site name for labels when the user leaves Label blank. */
+export function siteDisplayName(url) {
+  try {
+    const host = hostFromUrl(url);
+    if (SITE_NAMES[host]) return SITE_NAMES[host];
+
+    const parts = host.split(".").filter(Boolean);
+    for (let i = 1; i < parts.length - 1; i += 1) {
+      const suffix = parts.slice(i).join(".");
+      if (SITE_NAMES[suffix]) return titleCaseLabel(parts[0]);
+    }
+
+    let brand = parts[0] || host;
+    if (parts.length >= 3 && MULTI_TLD.has(parts[parts.length - 2])) {
+      brand = parts[parts.length - 3];
+    } else if (parts.length >= 2) {
+      brand = parts[parts.length - 2];
+    }
+    return titleCaseLabel(brand);
+  } catch {
+    return "";
+  }
+}
+
+/** Primary favicon: DuckDuckGo (correct for Gmail & other Google apps). */
 export function faviconUrl(url) {
   try {
     const host = new URL(url).hostname;
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+    return `https://icons.duckduckgo.com/ip3/${encodeURIComponent(host)}.ico`;
+  } catch {
+    return "";
+  }
+}
+
+/** Fallback if DuckDuckGo fails — full origin helps subdomain apps. */
+export function faviconUrlFallback(url) {
+  try {
+    const origin = new URL(url).origin;
+    return `https://www.google.com/s2/favicons?domain_url=${encodeURIComponent(origin)}&sz=64`;
   } catch {
     return "";
   }
@@ -427,8 +531,8 @@ export function sortedLinks(links, mode = "manual") {
   const list = Array.isArray(links) ? links.slice() : [];
   if (mode === "alpha") {
     return list.sort((a, b) => {
-      const ta = (a.title || a.url || "").toLocaleLowerCase();
-      const tb = (b.title || b.url || "").toLocaleLowerCase();
+      const ta = (a.title || siteDisplayName(a.url) || a.url || "").toLocaleLowerCase();
+      const tb = (b.title || siteDisplayName(b.url) || b.url || "").toLocaleLowerCase();
       return ta.localeCompare(tb);
     });
   }

@@ -7,6 +7,8 @@ import {
   getVideoRecord,
   ensureVideoThumbnail,
   faviconUrl,
+  faviconUrlFallback,
+  siteDisplayName,
   normalizeUrl,
   defaultSettings,
   SEARCH_ENGINES,
@@ -694,7 +696,8 @@ function renderLinks() {
     a.className = "link-item";
     a.href = link.url;
     a.rel = "noopener noreferrer";
-    a.title = link.title || link.url;
+    const displayName = link.title || siteDisplayName(link.url) || safeHost(link.url);
+    a.title = displayName;
     a.dataset.linkId = link.id;
 
     const icon = document.createElement("div");
@@ -704,11 +707,15 @@ function renderLinks() {
     img.loading = "lazy";
     img.src = faviconUrl(link.url);
     img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => {
+      const fallback = faviconUrlFallback(link.url);
+      if (fallback && img.src !== fallback) img.src = fallback;
+    }, { once: true });
     icon.appendChild(img);
 
     const label = document.createElement("div");
     label.className = "link-label";
-    label.textContent = link.title || safeHost(link.url);
+    label.textContent = displayName;
 
     a.addEventListener("click", async (event) => {
       event.preventDefault();
@@ -927,7 +934,7 @@ function renderLinkList() {
     const meta = document.createElement("div");
     meta.className = "item-meta";
     const clicks = link.clickCount ? ` · ${link.clickCount}` : "";
-    meta.innerHTML = `<strong>${escapeHtml(link.title || safeHost(link.url))}</strong><span>${escapeHtml(link.url)}${clicks}</span>`;
+    meta.innerHTML = `<strong>${escapeHtml(link.title || siteDisplayName(link.url) || safeHost(link.url))}</strong><span>${escapeHtml(link.url)}${clicks}</span>`;
 
     const actions = document.createElement("div");
     actions.className = "item-actions";
@@ -1652,7 +1659,8 @@ function bindEvents() {
       showToast(tr("onlyHttp"));
       return;
     }
-    const title = els.linkTitle.value.trim();
+    const typed = els.linkTitle.value.trim();
+    const title = typed || siteDisplayName(url) || safeHost(url);
     settings = await saveSettings({
       links: [
         ...(settings.links || []),

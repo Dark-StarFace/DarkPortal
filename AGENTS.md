@@ -11,16 +11,17 @@ Keluarga brand: Darklyra · DarkAstra · Darkbinary (akun `Dark-StarFace`)
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → folder yang berisi `manifest.json`.  
 Jangan taruh di `C:\Config` (folder rahasia user).
 
-**Versi terkini:** `1.4.4` (`manifest.json` + `VERSION` harus selalu sync).
+**Versi terkini:** `1.4.5` (`manifest.json` + `VERSION` harus selalu sync).
 
 ## Stack file
 - `manifest.json` — MV3, `chrome_url_overrides.newtab`, host perms weather + GitHub downloads
 - `newtab.html` + `css/newtab.css`
 - `js/storage.js` — settings (`chrome.storage.local`) + IndexedDB media (`darkportal` / store `videos`)
-- `js/video.js` — engine video+image, pause/resume antar tab
+- `js/video.js` — engine video+image, pause/resume antar tab (+ `prefers-reduced-motion` pause)
 - `js/layout.js` — drag widgets + snap (25/50/75 + align) + lock
-- `js/weather.js` — Open-Meteo
-- `js/updater.js` — check + **Update now** (fflate unzip + File System Access + `chrome.runtime.reload()`)
+- `js/weather.js` — Open-Meteo (+ multi-result geocode)
+- `js/i18n.js` — string EN/ID ringan
+- `js/updater.js` — check + **Update now** (digest SHA-256, ZIP path guard, critical files last, then reload)
 - `js/vendor/fflate.mjs` — unzip untuk in-app update
 - `js/newtab.js` — UI/orchestration
 - `scripts/pack_extension.ps1` — bangun `release/DarkPortal-x.y.z.zip` (manifest di **root**, path `/` bukan `\`)
@@ -50,15 +51,17 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - **Bukan** Chrome Web Store (hindari biaya); update gratis via GitHub
 
 ## Updates (penting)
-- UI: Settings → General → **Check for updates** → **Update now** (atau **Download ZIP** fallback)
-- Check: GitHub Releases API dulu; fallback `VERSION` di branch `main`
-- Update now: fetch asset `DarkPortal-*.zip` → unzip → user pilih folder install (ada `manifest.json`) sekali → tulis file → `chrome.runtime.reload()`
-- Folder handle disimpan IndexedDB `darkportal-fs`
+- UI: Settings → General → **Auto-update** (`off` / `check` / `install`) + **Check for updates** → **Update now** (atau **Download ZIP** fallback)
+- Check: GitHub Releases API dulu; fallback `VERSION` di branch `main` (auto-install **hanya** release + SHA-256 digest)
+- Update now: fetch `DarkPortal-*.zip` → verify digest bila ada → pilih folder Load unpacked (versi folder harus = running) → tulis file non-kritis dulu → **terakhir** `js/updater.js`, `js/newtab.js`, `newtab.html`, `VERSION`, `manifest.json` → `chrome.runtime.reload()` sekali
+- Jangan tulis `manifest.json` di tengah loop (Chrome bisa buka tab baru / putus update)
+- Folder handle: IndexedDB `darkportal-fs`. Bukan folder extract IDM.
 - Host perms download: `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com`
-- Pack release: `powershell -File .\scripts\pack_extension.ps1` lalu `gh release upload … DarkPortal-x.y.z.zip --clobber`
+- Pack release: `powershell -File .\scripts\pack_extension.ps1` lalu `gh release create/upload … DarkPortal-x.y.z.zip`
 - **Jangan** suruh user pakai GitHub “Source code” ZIP (nested folder → Chrome “Could not unzip” / icon path rusak kalau backslash)
 - Load unpacked folder **beda** = extension ID baru → settings/media kosong; user harus **Remove** entry lama biar tidak dobel
 - Reload / Update now ke folder **sama** → settings + library **tidak** reset
+- Debug update gagal: `chrome://extensions` → Reload di folder kerja sering lebih andal daripada Update now yang rusak di build lama
 
 ## Versioning (pola Darklyra)
 | Kind | Example | When |
@@ -69,10 +72,13 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 
 `0.x` = prototype (pre-release di GitHub).  
 Release notes wajib **Added / Changed / Fixed**.  
-Latest published: **v1.4.4** (Update now: critical files last + folder check). Sebelumnya: 1.4.3 hardening, 1.4.2 auto-update.
+Latest published: **v1.4.5** (quick-link brand names + favicon fix + watermark “by”). Sebelumnya: 1.4.4 update order, 1.4.3 hardening.
 
 ## Settings penting (`defaultSettings` di storage.js)
-tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`install`), clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, cycleMode/Order, show* + showWatermark, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt
+tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`install`), clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, cycleMode/Order, show* + showWatermark, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt, lastUpdateApplyAt/Target
+
+## Media caps
+- Max **30** items; max **400 MB** per file (`MEDIA_MAX_*` di `storage.js`)
 
 ## Media
 - `addMedia()` video + image; `kind: "video"|"image"`
@@ -100,4 +106,4 @@ tabTitle, locale, searchEngine, focusBehavior, autoUpdate (`off`|`check`|`instal
 - Auto-hide minimal bar / slideshow interval (pernah disuggest, user skip)
 
 ## Pointer memori user
-Personal store: `darkportal-handoff.md` → arahkan agent baca file ini.
+Personal store: `darkportal-handoff.md` (ringkas) → lalu baca **file ini**. Jangan ingest chat history.
