@@ -7,6 +7,7 @@ import {
   getVideoRecord,
   ensureVideoThumbnail,
   faviconCandidates,
+  faviconUrl,
   siteDisplayName,
   normalizeUrl,
   defaultSettings,
@@ -33,8 +34,26 @@ import {
   tryGetGrantedInstallDir,
 } from "./updater.js";
 import { t } from "./i18n.js";
+import {
+  dailyQuoteFor,
+  loadBookmarkBar,
+  fetchPrayerTimes,
+  fetchCurrencyRates,
+  fetchRssItems,
+  createPomodoroController,
+} from "./extra-widgets.js";
 
 const $ = (id) => document.getElementById(id);
+
+const EXTRA_SCALE_KEYS = [
+  "bookmarks",
+  "todo",
+  "pomodoro",
+  "rss",
+  "prayer",
+  "currency",
+  "quote",
+];
 
 const els = {
   video: $("wallpaper"),
@@ -170,6 +189,61 @@ const els = {
   metaQuiet: $("metaQuiet"),
   metaAppearance: $("metaAppearance"),
   metaGreeting: $("metaGreeting"),
+  metaTodo: $("metaTodo"),
+  showBookmarks: $("showBookmarks"),
+  showTodo: $("showTodo"),
+  showPomodoro: $("showPomodoro"),
+  showRss: $("showRss"),
+  showPrayer: $("showPrayer"),
+  showCurrency: $("showCurrency"),
+  showQuote: $("showQuote"),
+  bookmarksRow: $("bookmarksRow"),
+  todoForm: $("todoForm"),
+  todoInput: $("todoInput"),
+  todoList: $("todoList"),
+  pomodoroPhase: $("pomodoroPhase"),
+  pomodoroTime: $("pomodoroTime"),
+  pomodoroStart: $("pomodoroStart"),
+  pomodoroPause: $("pomodoroPause"),
+  pomodoroReset: $("pomodoroReset"),
+  pomodoroWorkMin: $("pomodoroWorkMin"),
+  pomodoroBreakMin: $("pomodoroBreakMin"),
+  rssFeedUrl: $("rssFeedUrl"),
+  rssRefreshBtn: $("rssRefreshBtn"),
+  rssStatus: $("rssStatus"),
+  rssList: $("rssList"),
+  prayerMethod: $("prayerMethod"),
+  prayerRefreshBtn: $("prayerRefreshBtn"),
+  prayerStatus: $("prayerStatus"),
+  prayerList: $("prayerList"),
+  currencyBase: $("currencyBase"),
+  currencySymbols: $("currencySymbols"),
+  currencyRefreshBtn: $("currencyRefreshBtn"),
+  currencyStatus: $("currencyStatus"),
+  currencyList: $("currencyList"),
+  quoteText: $("quoteText"),
+  quoteAuthor: $("quoteAuthor"),
+  scaleBookmarks: $("scaleBookmarks"),
+  scaleTodo: $("scaleTodo"),
+  scalePomodoro: $("scalePomodoro"),
+  scaleRss: $("scaleRss"),
+  scalePrayer: $("scalePrayer"),
+  scaleCurrency: $("scaleCurrency"),
+  scaleQuote: $("scaleQuote"),
+  scaleBookmarksVal: $("scaleBookmarksVal"),
+  scaleTodoVal: $("scaleTodoVal"),
+  scalePomodoroVal: $("scalePomodoroVal"),
+  scaleRssVal: $("scaleRssVal"),
+  scalePrayerVal: $("scalePrayerVal"),
+  scaleCurrencyVal: $("scaleCurrencyVal"),
+  scaleQuoteVal: $("scaleQuoteVal"),
+  colorBookmarks: $("colorBookmarks"),
+  colorTodo: $("colorTodo"),
+  colorPomodoro: $("colorPomodoro"),
+  colorRss: $("colorRss"),
+  colorPrayer: $("colorPrayer"),
+  colorCurrency: $("colorCurrency"),
+  colorQuote: $("colorQuote"),
   widgets: {
     clock: $("widget-clock"),
     date: $("widget-date"),
@@ -177,6 +251,13 @@ const els = {
     search: $("widget-search"),
     links: $("widget-links"),
     greeting: $("widget-greeting"),
+    bookmarks: $("widget-bookmarks"),
+    todo: $("widget-todo"),
+    pomodoro: $("widget-pomodoro"),
+    rss: $("widget-rss"),
+    prayer: $("widget-prayer"),
+    currency: $("widget-currency"),
+    quote: $("widget-quote"),
   },
 };
 
@@ -605,10 +686,32 @@ function applyAppearance() {
   root.style.setProperty("--scale-search", String((settings.scales.search || 100) / 100));
   root.style.setProperty("--scale-links", String((settings.scales.links || 100) / 100));
   root.style.setProperty("--scale-greeting", String((settings.scales.greeting || 100) / 100));
+  for (const key of EXTRA_SCALE_KEYS) {
+    root.style.setProperty(`--scale-${key}`, String((settings.scales?.[key] || 100) / 100));
+  }
   root.style.setProperty("--links-cols", String(cols));
   root.style.setProperty("--links-gap-x", `${gapX}px`);
   root.style.setProperty("--links-gap-y", `${gapY}px`);
   root.style.setProperty("--links-label-size", `${labelSize}px`);
+  applyExtraWidgetColors();
+}
+
+function applyExtraWidgetColors() {
+  const fallback = settings.textStyle?.color || "#ffffff";
+  const map = [
+    ["bookmarksCard", "bookmarks"],
+    ["todoCard", "todo"],
+    ["pomodoroCard", "pomodoro"],
+    ["rssCard", "rss"],
+    ["prayerCard", "prayer"],
+    ["currencyCard", "currency"],
+    ["quoteCard", "quote"],
+  ];
+  for (const [id, key] of map) {
+    const el = $(id);
+    if (!el) continue;
+    el.style.color = settings.widgetColors?.[key] || fallback;
+  }
 }
 
 function hexToRgba(hex, alpha) {
@@ -651,6 +754,13 @@ function applyLayoutVisibility() {
   els.widgets.search.hidden = !settings.showSearch;
   els.widgets.links.hidden = !settings.showLinks;
   els.widgets.greeting.hidden = !settings.showGreeting;
+  if (els.widgets.bookmarks) els.widgets.bookmarks.hidden = !settings.showBookmarks;
+  if (els.widgets.todo) els.widgets.todo.hidden = !settings.showTodo;
+  if (els.widgets.pomodoro) els.widgets.pomodoro.hidden = !settings.showPomodoro;
+  if (els.widgets.rss) els.widgets.rss.hidden = !settings.showRss;
+  if (els.widgets.prayer) els.widgets.prayer.hidden = !settings.showPrayer;
+  if (els.widgets.currency) els.widgets.currency.hidden = !settings.showCurrency;
+  if (els.widgets.quote) els.widgets.quote.hidden = !settings.showQuote;
 }
 
 function updateSectionMetas() {
@@ -666,6 +776,10 @@ function updateSectionMetas() {
   els.metaGreeting.textContent = settings.showGreeting
     ? (settings.greetingName || "On")
     : "Off";
+  if (els.metaTodo) {
+    const n = settings.todos?.length || 0;
+    els.metaTodo.textContent = `${n} task${n === 1 ? "" : "s"}`;
+  }
   if (els.metaClock) {
     els.metaClock.textContent = settings.clockFormat === "12" ? "12-hour" : "24-hour";
   }
@@ -673,6 +787,165 @@ function updateSectionMetas() {
   if (els.metaSearch) {
     els.metaSearch.textContent = SEARCH_ENGINES[settings.searchEngine]?.label || "Search";
   }
+}
+
+async function renderBookmarks() {
+  if (!els.bookmarksRow) return;
+  els.bookmarksRow.innerHTML = "";
+  if (!settings.showBookmarks) return;
+  const items = await loadBookmarkBar(14);
+  if (!items.length) {
+    els.bookmarksRow.innerHTML = `<span class="extra-meta">No bookmark-bar links</span>`;
+    return;
+  }
+  for (const item of items) {
+    const a = document.createElement("a");
+    a.className = "bookmark-chip";
+    a.href = item.url;
+    a.rel = "noopener noreferrer";
+    a.title = item.title;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = faviconUrl(item.url) || faviconCandidates(item.url)[0] || "";
+    const span = document.createElement("span");
+    span.textContent = item.title;
+    a.append(img, span);
+    els.bookmarksRow.appendChild(a);
+  }
+}
+
+function renderTodos() {
+  if (!els.todoList) return;
+  els.todoList.innerHTML = "";
+  for (const item of settings.todos || []) {
+    const li = document.createElement("li");
+    if (item.done) li.classList.add("done");
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.checked = item.done;
+    check.addEventListener("change", async () => {
+      const todos = (settings.todos || []).map((t) =>
+        t.id === item.id ? { ...t, done: check.checked } : t
+      );
+      settings = await saveSettings({ todos });
+      renderTodos();
+      updateSectionMetas();
+    });
+    const span = document.createElement("span");
+    span.textContent = item.text;
+    const del = document.createElement("button");
+    del.type = "button";
+    del.textContent = "✕";
+    del.addEventListener("click", async () => {
+      settings = await saveSettings({
+        todos: (settings.todos || []).filter((t) => t.id !== item.id),
+      });
+      renderTodos();
+      updateSectionMetas();
+    });
+    li.append(check, span, del);
+    els.todoList.appendChild(li);
+  }
+  updateSectionMetas();
+}
+
+function renderQuote() {
+  if (!els.quoteText) return;
+  const q = dailyQuoteFor(new Date());
+  els.quoteText.textContent = `“${q.text}”`;
+  els.quoteAuthor.textContent = q.author ? `— ${q.author}` : "";
+}
+
+async function refreshRss() {
+  if (!els.rssList) return;
+  els.rssStatus.textContent = "Loading…";
+  els.rssList.innerHTML = "";
+  try {
+    const items = await fetchRssItems(settings.rssFeedUrl, 6);
+    els.rssStatus.textContent = items.length ? `${items.length} items` : "Empty feed";
+    for (const item of items) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = item.title;
+      li.appendChild(a);
+      els.rssList.appendChild(li);
+    }
+  } catch (error) {
+    els.rssStatus.textContent = error.message || "RSS failed";
+  }
+}
+
+async function refreshPrayer() {
+  if (!els.prayerList) return;
+  els.prayerStatus.textContent = "Loading…";
+  els.prayerList.innerHTML = "";
+  try {
+    const times = await fetchPrayerTimes(
+      settings.weatherLat,
+      settings.weatherLon,
+      Number(settings.prayerMethod) || 20
+    );
+    els.prayerStatus.textContent = times.date || settings.weatherName || "Today";
+    for (const [name, value] of Object.entries(times)) {
+      if (name === "date") continue;
+      const li = document.createElement("li");
+      li.textContent = `${name}: ${value}`;
+      els.prayerList.appendChild(li);
+    }
+  } catch (error) {
+    els.prayerStatus.textContent = error.message || "Prayer times failed";
+  }
+}
+
+async function refreshCurrency() {
+  if (!els.currencyList) return;
+  els.currencyStatus.textContent = "Loading…";
+  els.currencyList.innerHTML = "";
+  try {
+    const symbols = String(settings.currencySymbols || "IDR,EUR,JPY")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+      .slice(0, 6);
+    const data = await fetchCurrencyRates(settings.currencyBase || "USD", symbols);
+    els.currencyStatus.textContent = `1 ${data.base} · ${data.date || ""}`;
+    for (const [sym, rate] of Object.entries(data.rates || {})) {
+      const li = document.createElement("li");
+      li.textContent = `${sym}: ${Number(rate).toLocaleString(undefined, { maximumFractionDigits: 4 })}`;
+      els.currencyList.appendChild(li);
+    }
+  } catch (error) {
+    els.currencyStatus.textContent = error.message || "Rates failed";
+  }
+}
+
+const pomodoro = createPomodoroController({
+  getState: () => settings?.pomodoro || defaultSettings.pomodoro,
+  setState: async (next) => {
+    settings = await saveSettings({ pomodoro: next });
+  },
+  onTick: (text, state) => {
+    if (els.pomodoroTime) els.pomodoroTime.textContent = text;
+    if (els.pomodoroPhase) {
+      els.pomodoroPhase.textContent = state.phase === "break" ? "Break" : "Work";
+    }
+  },
+  onPhase: (phase) => {
+    showToast(phase === "break" ? "Break time" : "Focus time");
+  },
+});
+
+async function refreshExtraWidgets() {
+  renderQuote();
+  renderTodos();
+  pomodoro.syncDisplay();
+  if (settings.showBookmarks) await renderBookmarks();
+  if (settings.showRss && settings.rssFeedUrl) await refreshRss();
+  if (settings.showPrayer) await refreshPrayer();
+  if (settings.showCurrency) await refreshCurrency();
 }
 
 function setAccordion(sectionName, open) {
@@ -1201,6 +1474,40 @@ function syncAppearanceForm() {
   els.scaleSearchVal.textContent = `${settings.scales.search}%`;
   els.scaleLinksVal.textContent = `${settings.scales.links}%`;
   els.scaleGreetingVal.textContent = `${settings.scales.greeting}%`;
+  const extraScalePairs = [
+    ["scaleBookmarks", "bookmarks", "scaleBookmarksVal"],
+    ["scaleTodo", "todo", "scaleTodoVal"],
+    ["scalePomodoro", "pomodoro", "scalePomodoroVal"],
+    ["scaleRss", "rss", "scaleRssVal"],
+    ["scalePrayer", "prayer", "scalePrayerVal"],
+    ["scaleCurrency", "currency", "scaleCurrencyVal"],
+    ["scaleQuote", "quote", "scaleQuoteVal"],
+  ];
+  for (const [inputId, key, valId] of extraScalePairs) {
+    if (!els[inputId]) continue;
+    const n = settings.scales?.[key] ?? 100;
+    els[inputId].value = n;
+    if (els[valId]) els[valId].textContent = `${n}%`;
+  }
+  const colorPairs = [
+    ["colorBookmarks", "bookmarks"],
+    ["colorTodo", "todo"],
+    ["colorPomodoro", "pomodoro"],
+    ["colorRss", "rss"],
+    ["colorPrayer", "prayer"],
+    ["colorCurrency", "currency"],
+    ["colorQuote", "quote"],
+  ];
+  for (const [inputId, key] of colorPairs) {
+    if (!els[inputId]) continue;
+    els[inputId].value = settings.widgetColors?.[key] || settings.textStyle?.color || "#ffffff";
+  }
+  if (els.pomodoroWorkMin) els.pomodoroWorkMin.value = settings.pomodoro?.workMin ?? 25;
+  if (els.pomodoroBreakMin) els.pomodoroBreakMin.value = settings.pomodoro?.breakMin ?? 5;
+  if (els.rssFeedUrl) els.rssFeedUrl.value = settings.rssFeedUrl || "";
+  if (els.prayerMethod) els.prayerMethod.value = String(settings.prayerMethod ?? 20);
+  if (els.currencyBase) els.currencyBase.value = settings.currencyBase || "USD";
+  if (els.currencySymbols) els.currencySymbols.value = settings.currencySymbols || "IDR,EUR,JPY";
   if (els.linksColumns) {
     els.linksColumns.value = settings.linksColumns ?? 6;
     els.linksGapX.value = settings.linksGapX ?? 8;
@@ -1227,6 +1534,13 @@ function syncSettingsForm() {
   els.showSearch.checked = settings.showSearch;
   els.showLinks.checked = settings.showLinks;
   els.showGreeting.checked = settings.showGreeting;
+  if (els.showBookmarks) els.showBookmarks.checked = settings.showBookmarks;
+  if (els.showTodo) els.showTodo.checked = settings.showTodo;
+  if (els.showPomodoro) els.showPomodoro.checked = settings.showPomodoro;
+  if (els.showRss) els.showRss.checked = settings.showRss;
+  if (els.showPrayer) els.showPrayer.checked = settings.showPrayer;
+  if (els.showCurrency) els.showCurrency.checked = settings.showCurrency;
+  if (els.showQuote) els.showQuote.checked = settings.showQuote;
   els.layoutLocked.checked = settings.layoutLocked;
   els.clockFormat.value = settings.clockFormat;
   if (els.dateFormat) els.dateFormat.value = settings.dateFormat || "long";
@@ -1337,6 +1651,7 @@ async function applyWeatherPlace(place, query) {
   if (els.weatherPickWrap) els.weatherPickWrap.hidden = true;
   syncSettingsForm();
   await refreshWeather();
+  if (settings.showPrayer) await refreshPrayer();
   showToast(tr("weatherSet"));
 }
 
@@ -1359,7 +1674,7 @@ async function patchNested(group, key, value) {
   const nextGroup = { ...settings[group], [key]: value };
   settings = await saveSettings({ [group]: nextGroup });
   if (group === "wallpaper" || group === "quietHours") applyWallpaperLook();
-  if (group === "textStyle" || group === "scales") applyAppearance();
+  if (group === "textStyle" || group === "scales" || group === "widgetColors") applyAppearance();
   if (group === "quietHours") updateSectionMetas();
   return settings;
 }
@@ -1692,9 +2007,93 @@ function bindEvents() {
     ["showSearch", "showSearch"],
     ["showLinks", "showLinks"],
     ["showGreeting", "showGreeting"],
+    ["showBookmarks", "showBookmarks"],
+    ["showTodo", "showTodo"],
+    ["showPomodoro", "showPomodoro"],
+    ["showRss", "showRss"],
+    ["showPrayer", "showPrayer"],
+    ["showCurrency", "showCurrency"],
+    ["showQuote", "showQuote"],
   ]) {
-    els[id].addEventListener("change", async () => {
+    els[id]?.addEventListener("change", async () => {
       await patchSettings({ [key]: els[id].checked });
+      await refreshExtraWidgets();
+    });
+  }
+
+  els.todoForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = els.todoInput.value.trim();
+    if (!text) return;
+    settings = await saveSettings({
+      todos: [...(settings.todos || []), { id: crypto.randomUUID(), text, done: false }],
+    });
+    els.todoInput.value = "";
+    renderTodos();
+  });
+
+  els.pomodoroStart?.addEventListener("click", () => pomodoro.start());
+  els.pomodoroPause?.addEventListener("click", () => pomodoro.pause());
+  els.pomodoroReset?.addEventListener("click", () => pomodoro.reset());
+  els.pomodoroWorkMin?.addEventListener("change", async () => {
+    settings = await saveSettings({
+      pomodoro: {
+        ...settings.pomodoro,
+        workMin: Math.min(90, Math.max(1, Number(els.pomodoroWorkMin.value) || 25)),
+        running: false,
+        endsAt: 0,
+        leftMs: null,
+      },
+    });
+    pomodoro.syncDisplay();
+  });
+  els.pomodoroBreakMin?.addEventListener("change", async () => {
+    settings = await saveSettings({
+      pomodoro: {
+        ...settings.pomodoro,
+        breakMin: Math.min(30, Math.max(1, Number(els.pomodoroBreakMin.value) || 5)),
+        running: false,
+        endsAt: 0,
+        leftMs: null,
+      },
+    });
+    pomodoro.syncDisplay();
+  });
+
+  els.rssFeedUrl?.addEventListener("change", async () => {
+    await patchSettings({ rssFeedUrl: els.rssFeedUrl.value.trim() });
+    await refreshRss();
+  });
+  els.rssRefreshBtn?.addEventListener("click", () => refreshRss());
+  els.prayerMethod?.addEventListener("change", async () => {
+    await patchSettings({ prayerMethod: Number(els.prayerMethod.value) || 20 });
+    await refreshPrayer();
+  });
+  els.prayerRefreshBtn?.addEventListener("click", () => refreshPrayer());
+  els.currencyBase?.addEventListener("change", async () => {
+    await patchSettings({ currencyBase: els.currencyBase.value });
+    await refreshCurrency();
+  });
+  els.currencySymbols?.addEventListener("change", async () => {
+    await patchSettings({ currencySymbols: els.currencySymbols.value.trim() });
+    await refreshCurrency();
+  });
+  els.currencyRefreshBtn?.addEventListener("click", () => refreshCurrency());
+
+  for (const [inputId, key] of [
+    ["colorBookmarks", "bookmarks"],
+    ["colorTodo", "todo"],
+    ["colorPomodoro", "pomodoro"],
+    ["colorRss", "rss"],
+    ["colorPrayer", "prayer"],
+    ["colorCurrency", "currency"],
+    ["colorQuote", "quote"],
+  ]) {
+    els[inputId]?.addEventListener("input", async () => {
+      settings = await saveSettings({
+        widgetColors: { ...settings.widgetColors, [key]: els[inputId].value },
+      });
+      applyExtraWidgetColors();
     });
   }
 
@@ -1795,16 +2194,23 @@ function bindEvents() {
     ["scaleSearch", "search"],
     ["scaleLinks", "links"],
     ["scaleGreeting", "greeting"],
+    ["scaleBookmarks", "bookmarks"],
+    ["scaleTodo", "todo"],
+    ["scalePomodoro", "pomodoro"],
+    ["scaleRss", "rss"],
+    ["scalePrayer", "prayer"],
+    ["scaleCurrency", "currency"],
+    ["scaleQuote", "quote"],
   ]) {
-    els[id].addEventListener("input", () => {
+    els[id]?.addEventListener("input", () => {
       settings = {
         ...settings,
         scales: { ...settings.scales, [key]: Number(els[id].value) },
       };
-      els[`${id}Val`].textContent = `${els[id].value}%`;
+      if (els[`${id}Val`]) els[`${id}Val`].textContent = `${els[id].value}%`;
       applyAppearance();
     });
-    els[id].addEventListener("change", async () => {
+    els[id]?.addEventListener("change", async () => {
       await patchNested("scales", key, Number(els[id].value));
       syncAppearanceForm();
     });
@@ -1878,12 +2284,14 @@ function bindEvents() {
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local" || !changes.settings) return;
-    getSettings().then((next) => {
+    getSettings().then(async (next) => {
       settings = next;
       applyLayoutVisibility();
+      applyAppearance();
       renderLinks();
       renderLinkList();
       updateSectionMetas();
+      await refreshExtraWidgets();
     }).catch(() => {});
   });
 }
@@ -1916,6 +2324,7 @@ async function init() {
   applyUpdateBadge();
   await refreshWeather();
   renderLinkList();
+  await refreshExtraWidgets().catch(() => {});
   await noteUpdateApplyResult().catch(() => {});
   maybeSilentUpdateCheck().catch(() => {});
 }

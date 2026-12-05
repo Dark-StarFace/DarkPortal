@@ -31,6 +31,7 @@ $include = @(
   "icons",
   "wallpapers"
 )
+# js/extra-widgets.js ships inside js/
 # js/ includes vendor/ (fflate) used by in-app updater
 
 foreach ($item in $include) {

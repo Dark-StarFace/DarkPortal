@@ -20,6 +20,13 @@
   --scale-search: 1;
   --scale-links: 1;
   --scale-greeting: 1;
+  --scale-bookmarks: 1;
+  --scale-todo: 1;
+  --scale-pomodoro: 1;
+  --scale-rss: 1;
+  --scale-prayer: 1;
+  --scale-currency: 1;
+  --scale-quote: 1;
   --links-cols: 6;
   --links-gap-x: 8px;
   --links-gap-y: 6px;
@@ -1009,4 +1016,193 @@ select {
       contrast(var(--wp-contrast))
       saturate(var(--wp-saturate));
   }
+}
+
+.widget-card-wrap {
+  width: min(280px, 90vw);
+  transform: translate(-50%, -50%);
+}
+
+#widget-bookmarks {
+  width: min(720px, 94vw);
+}
+
+#widget-bookmarks .extra-card {
+  transform: scale(var(--scale-bookmarks));
+  transform-origin: center;
+}
+
+#widget-todo .extra-card {
+  transform: scale(var(--scale-todo));
+  transform-origin: center;
+}
+
+#widget-pomodoro .extra-card {
+  transform: scale(var(--scale-pomodoro));
+  transform-origin: center;
+}
+
+#widget-rss .extra-card {
+  transform: scale(var(--scale-rss));
+  transform-origin: center;
+}
+
+#widget-prayer .extra-card {
+  transform: scale(var(--scale-prayer));
+  transform-origin: center;
+}
+
+#widget-currency .extra-card {
+  transform: scale(var(--scale-currency));
+  transform-origin: center;
+}
+
+#widget-quote .extra-card {
+  transform: scale(var(--scale-quote));
+  transform-origin: center;
+}
+
+.extra-card {
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(8, 10, 16, 0.55);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-family: var(--widget-font);
+}
+
+.extra-title {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 8px;
+}
+
+.extra-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.bookmarks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bookmark-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 140px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.bookmark-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bookmark-chip img {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
+.todo-form {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.todo-form input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.todo-list,
+.rss-list,
+.prayer-list,
+.currency-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.todo-list li.done span {
+  text-decoration: line-through;
+  color: var(--faint);
+}
+
+.todo-list button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.pomodoro-time {
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  margin: 4px 0 10px;
+}
+
+.rss-list a,
+.prayer-list li,
+.currency-list li {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.rss-list a:hover {
+  color: var(--text);
+}
+
+.quote-card {
+  text-align: center;
+  max-width: 420px;
+}
+
+.quote-text {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.quote-author {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--faint);
 }

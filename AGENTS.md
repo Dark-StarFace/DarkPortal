@@ -11,7 +11,7 @@ Keluarga brand: Darklyra · DarkAstra · Darkbinary (akun `Dark-StarFace`)
 Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → folder yang berisi `manifest.json`.  
 Jangan taruh di `C:\Config` (folder rahasia user).
 
-**Versi terkini:** `1.5.0` (`manifest.json` + `VERSION` harus selalu sync). Release notes di `docs/release_notes_v*.md` = sumber body GitHub Releases (emoji OK).
+**Versi terkini:** `1.6.0` (`manifest.json` + `VERSION` harus selalu sync). Release notes di `docs/release_notes_v*.md` = sumber body GitHub Releases (emoji OK).
 
 ## Stack file
 - `manifest.json` — MV3, `chrome_url_overrides.newtab`, host perms weather + GitHub downloads
@@ -24,6 +24,7 @@ Jangan taruh di `C:\Config` (folder rahasia user).
 - `js/updater.js` — check + **Update now** (digest SHA-256, ZIP path guard, critical files last, then reload)
 - `js/vendor/fflate.mjs` — unzip untuk in-app update
 - `js/newtab.js` — UI/orchestration
+- `js/extra-widgets.js` — bookmarks / todo / pomodoro / RSS / prayer / currency / quote
 - `wallpapers/` — built-in SVG presets (pack ZIP includes this folder)
 - `scripts/pack_extension.ps1` — bangun `release/DarkPortal-x.y.z.zip` (manifest di **root**, path `/` bukan `\`)
 - `scripts/reset_releases.ps1` — recreate ladder release GitHub (jarang dipakai)
@@ -82,20 +83,10 @@ Aturan kerja (wajib diikuti agen):
 5. Digit `MAJOR` paling kiri (`2.0.0`) hanya untuk ganti brand/UX besar yang merusak kompatibilitas — jarang; **bukan** tiap batch fitur.
 6. Release notes tetap **Added / Changed / Fixed**. `VERSION` ↔ `manifest.json` selalu sync saat bump.
 
-### Feature queue → next `1.6.0` (Phase B)
-*(kosongkan / isi ≥3 sebelum ship feature berikutnya)*
+### Feature queue → next `1.7.0`
+*(kosong — kumpulkan ≥3 fitur sebelum ship)*
 
-1. Bookmark bar
-2. To-do list
-3. Pomodoro timer
-4. RSS feed
-5. Prayer times (reuse weather lat/lon)
-6. Currency rates
-7. Daily quote
-
-*(masing-masing: drag layout + font/size/color dasar — batch ≥3 per `1.x.0`)*
-
-Latest **published**: **v1.5.0** (Phase A).
+Latest **published**: **v1.6.0** (Phase B widgets).
 
 ## Settings penting (`defaultSettings` di storage.js)
 tabTitle, locale, searchEngine, focusBehavior, autoUpdate, clockFont, dateFormat, textStyle, scales, greeting*, quietHours, positions, wallpaper{…}, wallpaperSource/PresetId, cycleMode/Order, show*, updateAvailable*, links[] (+ clickCount), linksSort/Columns/GapX/GapY/LabelSize, lastUpdateCheckAt, lastUpdateApplyAt/Target

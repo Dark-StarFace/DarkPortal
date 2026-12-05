@@ -60,6 +60,68 @@
     </form>
 
     <nav id="widget-links" class="widget widget-links links" data-widget="links"></nav>
+
+    <div class="widget widget-card-wrap" data-widget="bookmarks" id="widget-bookmarks" hidden>
+      <div class="extra-card" id="bookmarksCard">
+        <div class="extra-title">Bookmarks</div>
+        <div class="bookmarks-row" id="bookmarksRow"></div>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="todo" id="widget-todo" hidden>
+      <div class="extra-card" id="todoCard">
+        <div class="extra-title">To-do</div>
+        <form id="todoForm" class="todo-form" autocomplete="off">
+          <input id="todoInput" type="text" maxlength="120" placeholder="Add a task…" />
+          <button type="submit" class="mini-btn">Add</button>
+        </form>
+        <ul id="todoList" class="todo-list"></ul>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="pomodoro" id="widget-pomodoro" hidden>
+      <div class="extra-card" id="pomodoroCard">
+        <div class="extra-title">Pomodoro</div>
+        <div id="pomodoroPhase" class="extra-meta">Work</div>
+        <div id="pomodoroTime" class="pomodoro-time">25:00</div>
+        <div class="row gap">
+          <button id="pomodoroStart" class="mini-btn" type="button">Start</button>
+          <button id="pomodoroPause" class="mini-btn" type="button">Pause</button>
+          <button id="pomodoroReset" class="mini-btn" type="button">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="rss" id="widget-rss" hidden>
+      <div class="extra-card" id="rssCard">
+        <div class="extra-title">RSS</div>
+        <div id="rssStatus" class="extra-meta">No feed</div>
+        <ul id="rssList" class="rss-list"></ul>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="prayer" id="widget-prayer" hidden>
+      <div class="extra-card" id="prayerCard">
+        <div class="extra-title">Prayer</div>
+        <div id="prayerStatus" class="extra-meta">Needs weather location</div>
+        <ul id="prayerList" class="prayer-list"></ul>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="currency" id="widget-currency" hidden>
+      <div class="extra-card" id="currencyCard">
+        <div class="extra-title">Currency</div>
+        <div id="currencyStatus" class="extra-meta">—</div>
+        <ul id="currencyList" class="currency-list"></ul>
+      </div>
+    </div>
+
+    <div class="widget widget-card-wrap" data-widget="quote" id="widget-quote" hidden>
+      <div class="extra-card quote-card" id="quoteCard">
+        <div id="quoteText" class="quote-text"></div>
+        <div id="quoteAuthor" class="quote-author"></div>
+      </div>
+    </div>
   </main>
 
   <button id="watermark" class="watermark" type="button" title="Focus mode">by DarkStarFace</button>
@@ -146,7 +208,7 @@
             <ol class="howto-list">
               <li><strong>🖼️ Wallpaper</strong> — Settings → Wallpaper → Upload media (video or image). Prefer 1080p muted files for smooth play.</li>
               <li><strong>🔁 Cycle</strong> — Lock current, Every new tab, or Every hour. Order can be sequential or random.</li>
-              <li><strong>🧲 Layout</strong> — unlock positions to drag widgets; pink guides snap to center / thirds. Lock again when done. Reset positions if needed. Per-widget options live under Clock / Date / Weather / Search / Links.</li>
+              <li><strong>🧲 Layout</strong> — unlock positions to drag widgets; pink guides snap to center / thirds. Lock again when done. Enable extras (bookmarks, to-do, pomodoro, RSS, prayer, currency, quote) here; each has its own settings section.</li>
               <li><strong>🔎 Search & links</strong> — pick a search engine under Search. Add http/https quick links; right-click for new tab / window.</li>
               <li><strong>🌤️ Weather</strong> — set a city and unit. Uses Open-Meteo (no API key).</li>
               <li><strong>🎯 Focus</strong> — click <em>by DarkStarFace</em> (bottom-left) to enter/exit focus. Right-click it for GitHub. F11 for fullscreen; “Minimal bar” shows date · clock · weather along the bottom.</li>
@@ -316,6 +378,13 @@
               <label><input id="showSearch" type="checkbox" /> Search</label>
               <label><input id="showLinks" type="checkbox" /> Quick links</label>
               <label><input id="showGreeting" type="checkbox" /> Greeting</label>
+              <label><input id="showBookmarks" type="checkbox" /> Bookmarks</label>
+              <label><input id="showTodo" type="checkbox" /> To-do</label>
+              <label><input id="showPomodoro" type="checkbox" /> Pomodoro</label>
+              <label><input id="showRss" type="checkbox" /> RSS</label>
+              <label><input id="showPrayer" type="checkbox" /> Prayer times</label>
+              <label><input id="showCurrency" type="checkbox" /> Currency</label>
+              <label><input id="showQuote" type="checkbox" /> Daily quote</label>
               <label><input id="layoutLocked" type="checkbox" /> Lock positions</label>
             </div>
             <p class="help">Unlock to drag widgets. Near center / thirds / other widgets, pink guides snap like Canva. Widget-specific options are under each section below.</p>
@@ -477,6 +546,141 @@
             <div class="sliders">
               <label>Size <input id="scaleGreeting" type="range" min="60" max="160" /><span id="scaleGreetingVal"></span></label>
             </div>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="bookmarks">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Bookmarks</span>
+            <span class="accordion-meta">Bar shortcuts</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Shows the first links from Chrome’s Bookmarks bar. Enable in Layout.</p>
+            <div class="sliders">
+              <label>Size <input id="scaleBookmarks" type="range" min="60" max="160" /><span id="scaleBookmarksVal"></span></label>
+            </div>
+            <label>Color <input id="colorBookmarks" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="todo">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>To-do</span>
+            <span class="accordion-meta" id="metaTodo">0 tasks</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Local checklist — stays in this browser.</p>
+            <div class="sliders">
+              <label>Size <input id="scaleTodo" type="range" min="60" max="160" /><span id="scaleTodoVal"></span></label>
+            </div>
+            <label>Color <input id="colorTodo" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="pomodoro">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Pomodoro</span>
+            <span class="accordion-meta">Timer</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label>Work minutes <input id="pomodoroWorkMin" type="number" min="1" max="90" /></label>
+            <label>Break minutes <input id="pomodoroBreakMin" type="number" min="1" max="30" /></label>
+            <div class="sliders">
+              <label>Size <input id="scalePomodoro" type="range" min="60" max="160" /><span id="scalePomodoroVal"></span></label>
+            </div>
+            <label>Color <input id="colorPomodoro" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="rss">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>RSS</span>
+            <span class="accordion-meta">Feed</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label>
+              Feed URL
+              <input id="rssFeedUrl" type="url" placeholder="https://example.com/feed.xml" />
+            </label>
+            <button id="rssRefreshBtn" class="btn" type="button">Refresh feed</button>
+            <div class="sliders">
+              <label>Size <input id="scaleRss" type="range" min="60" max="160" /><span id="scaleRssVal"></span></label>
+            </div>
+            <label>Color <input id="colorRss" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="prayer">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Prayer times</span>
+            <span class="accordion-meta">Location</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Uses the same city coordinates as Weather (Open-Meteo → Aladhan).</p>
+            <label>
+              Calculation method
+              <select id="prayerMethod">
+                <option value="20">Kemenag (Indonesia)</option>
+                <option value="2">ISNA</option>
+                <option value="3">MWL</option>
+                <option value="4">Umm Al-Qura</option>
+                <option value="5">Egyptian</option>
+              </select>
+            </label>
+            <button id="prayerRefreshBtn" class="btn" type="button">Refresh times</button>
+            <div class="sliders">
+              <label>Size <input id="scalePrayer" type="range" min="60" max="160" /><span id="scalePrayerVal"></span></label>
+            </div>
+            <label>Color <input id="colorPrayer" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="currency">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Currency</span>
+            <span class="accordion-meta">Rates</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <label>
+              Base
+              <select id="currencyBase">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="IDR">IDR</option>
+                <option value="JPY">JPY</option>
+                <option value="GBP">GBP</option>
+              </select>
+            </label>
+            <label>
+              Symbols (comma-separated)
+              <input id="currencySymbols" type="text" placeholder="IDR,EUR,JPY" />
+            </label>
+            <button id="currencyRefreshBtn" class="btn" type="button">Refresh rates</button>
+            <div class="sliders">
+              <label>Size <input id="scaleCurrency" type="range" min="60" max="160" /><span id="scaleCurrencyVal"></span></label>
+            </div>
+            <label>Color <input id="colorCurrency" type="color" /></label>
+          </div>
+        </section>
+
+        <section class="accordion" data-section="quote">
+          <button class="accordion-head" type="button" aria-expanded="false">
+            <span>Daily quote</span>
+            <span class="accordion-meta">Local</span>
+            <span class="chevron">›</span>
+          </button>
+          <div class="accordion-body" hidden>
+            <p class="help">Rotates once per day from a built-in list (offline).</p>
+            <div class="sliders">
+              <label>Size <input id="scaleQuote" type="range" min="60" max="160" /><span id="scaleQuoteVal"></span></label>
+            </div>
+            <label>Color <input id="colorQuote" type="color" /></label>
           </div>
         </section>
       </div>

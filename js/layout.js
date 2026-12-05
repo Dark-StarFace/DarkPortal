@@ -1,6 +1,20 @@
 import { defaultSettings, saveSettings } from "./storage.js";
 
-const WIDGET_IDS = ["clock", "date", "weather", "search", "links", "greeting"];
+const WIDGET_IDS = [
+  "clock",
+  "date",
+  "weather",
+  "search",
+  "links",
+  "greeting",
+  "bookmarks",
+  "todo",
+  "pomodoro",
+  "rss",
+  "prayer",
+  "currency",
+  "quote",
+];
 const PAGE_GUIDES = [25, 50, 75];
 const SNAP_THRESHOLD_PCT = 1.15;
 

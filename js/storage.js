@@ -68,6 +68,13 @@ export const defaultSettings = {
   showSearch: true,
   showLinks: true,
   showGreeting: false,
+  showBookmarks: false,
+  showTodo: false,
+  showPomodoro: false,
+  showRss: false,
+  showPrayer: false,
+  showCurrency: false,
+  showQuote: false,
   clockFormat: "24",
   dateFormat: "long",
   clockFont: "sans",
@@ -89,6 +96,19 @@ export const defaultSettings = {
   linksGapX: 8,
   linksGapY: 6,
   linksLabelSize: 11,
+  todos: [],
+  pomodoro: {
+    workMin: 25,
+    breakMin: 5,
+    phase: "work",
+    running: false,
+    endsAt: 0,
+    leftMs: null,
+  },
+  rssFeedUrl: "",
+  prayerMethod: 20,
+  currencyBase: "USD",
+  currencySymbols: "IDR,EUR,JPY",
   layoutLocked: true,
   openSettingsSection: "",
   greetingName: "",
@@ -106,6 +126,23 @@ export const defaultSettings = {
     search: 100,
     links: 100,
     greeting: 100,
+    bookmarks: 100,
+    todo: 100,
+    pomodoro: 100,
+    rss: 100,
+    prayer: 100,
+    currency: 100,
+    quote: 100,
+  },
+  /** Per-widget color override ("" = use global textStyle.color) */
+  widgetColors: {
+    bookmarks: "",
+    todo: "",
+    pomodoro: "",
+    rss: "",
+    prayer: "",
+    currency: "",
+    quote: "",
   },
   quietHours: {
     enabled: false,
@@ -120,6 +157,13 @@ export const defaultSettings = {
     search: { x: 50, y: 56 },
     links: { x: 50, y: 72 },
     greeting: { x: 50, y: 22 },
+    bookmarks: { x: 50, y: 12 },
+    todo: { x: 18, y: 58 },
+    pomodoro: { x: 82, y: 58 },
+    rss: { x: 18, y: 78 },
+    prayer: { x: 82, y: 78 },
+    currency: { x: 82, y: 38 },
+    quote: { x: 50, y: 88 },
   },
   wallpaper: {
     brightness: 100,
@@ -184,12 +228,27 @@ export async function getSettings() {
     ...defaultSettings,
     ...raw,
     links: normalizeLinks(raw.links ?? defaultSettings.links),
+    todos: normalizeTodos(raw.todos ?? defaultSettings.todos),
     positions: { ...defaultSettings.positions, ...(raw.positions || {}) },
     wallpaper: { ...defaultSettings.wallpaper, ...(raw.wallpaper || {}) },
     textStyle: { ...defaultSettings.textStyle, ...(raw.textStyle || {}) },
     scales: { ...defaultSettings.scales, ...(raw.scales || {}) },
+    widgetColors: { ...defaultSettings.widgetColors, ...(raw.widgetColors || {}) },
     quietHours: { ...defaultSettings.quietHours, ...(raw.quietHours || {}) },
+    pomodoro: { ...defaultSettings.pomodoro, ...(raw.pomodoro || {}) },
   };
+}
+
+function normalizeTodos(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((item) => ({
+      id: item?.id || crypto.randomUUID(),
+      text: String(item?.text || "").trim().slice(0, 120),
+      done: Boolean(item?.done),
+    }))
+    .filter((item) => item.text)
+    .slice(0, 40);
 }
 
 export async function saveSettings(patch) {
@@ -201,9 +260,12 @@ export async function saveSettings(patch) {
     wallpaper: { ...current.wallpaper, ...(patch.wallpaper || {}) },
     textStyle: { ...current.textStyle, ...(patch.textStyle || {}) },
     scales: { ...current.scales, ...(patch.scales || {}) },
+    widgetColors: { ...current.widgetColors, ...(patch.widgetColors || {}) },
     quietHours: { ...current.quietHours, ...(patch.quietHours || {}) },
+    pomodoro: { ...current.pomodoro, ...(patch.pomodoro || {}) },
   };
   if ("links" in patch) next.links = normalizeLinks(patch.links);
+  if ("todos" in patch) next.todos = normalizeTodos(patch.todos);
   await chrome.storage.local.set({ [SETTINGS_KEY]: next });
   return next;
 }

@@ -20,6 +20,13 @@ Update path: Settings → **Check for updates** → **Update now** (or Download 
 
 ---
 
+## [1.6.0] — 2026-12-05 · Feature
+
+### Added
+- Optional widgets: Bookmarks, To-do, Pomodoro, RSS, Prayer times, Currency, Daily quote
+- Per-widget size + color; Layout toggles; drag with existing lock/snap
+- Host/API: Aladhan (prayer), Frankfurter (FX), bookmarks permission, HTTP(S) for RSS feeds
+
 ## [1.5.0] — 2026-12-05 · Feature
 
 ### Added
